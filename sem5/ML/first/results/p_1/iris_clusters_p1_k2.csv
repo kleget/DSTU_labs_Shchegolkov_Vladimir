@@ -1,4 +1,4 @@
-Объект,Кластер
+﻿Объект,Кластер
 Iris_001,1
 Iris_002,1
 Iris_003,1
@@ -56,10 +56,10 @@ Iris_054,2
 Iris_055,2
 Iris_056,2
 Iris_057,2
-Iris_058,2
+Iris_058,1
 Iris_059,2
 Iris_060,2
-Iris_061,2
+Iris_061,1
 Iris_062,2
 Iris_063,2
 Iris_064,2
@@ -92,12 +92,12 @@ Iris_090,2
 Iris_091,2
 Iris_092,2
 Iris_093,2
-Iris_094,2
+Iris_094,1
 Iris_095,2
 Iris_096,2
 Iris_097,2
 Iris_098,2
-Iris_099,2
+Iris_099,1
 Iris_100,2
 Iris_101,2
 Iris_102,2

@@ -1,0 +1,4 @@
+﻿dataset,objects,features,p,k,scale,initial_matrix_max_abs_error,pair_agreement,max_merge_height_difference,matching_steps,shared_tree_nodes,manual_sizes,scipy_sizes,scatter_dimensions,cluster_file,dendrogram_file,scatter_file
+small_regions,6,2,2,2,исходный масштаб,0.00000000000000355271,1,0.00000,5,5,"3,3","3,3",2,results\single\p_2\raw\small_regions_clusters_p2_k2.csv,results\single\p_2\raw\small_regions_dendrogram_p2.png,results\single\p_2\raw\small_regions_scatter_p2.png
+regions,18,3,2,3,исходный масштаб,0.00000000000000355271,1,0.00000,17,17,"14,1,3","14,1,3",3,results\single\p_2\raw\regions_clusters_p2_k3.csv,results\single\p_2\raw\regions_dendrogram_p2.png,results\single\p_2\raw\regions_scatter_p2.png
+attenu,182,3,2,3,исходный масштаб,0.00000000000011368684,1,0.00000,181,181,"178,2,2","178,2,2",3,results\single\p_2\raw\attenu_clusters_p2_k3.csv,results\single\p_2\raw\attenu_dendrogram_p2.png,results\single\p_2\raw\attenu_scatter_p2.png

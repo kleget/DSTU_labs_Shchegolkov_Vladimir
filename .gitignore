@@ -1,4 +1,5 @@
 .idea/
+/extensions/
 venv/
 .venv/
 __pycache__/

@@ -1,0 +1,6 @@
+﻿step,cluster_a,cluster_b,distance,merged_cluster,size,clusters_left
+1,C1,C5,3.38378486,C7,2,5
+2,C3,C6,5.71401785,C8,2,4
+3,C2,C7,6.84470598,C9,3,3
+4,C4,C8,7.65375725,C10,3,2
+5,C9,C10,9.61041102,C11,6,1

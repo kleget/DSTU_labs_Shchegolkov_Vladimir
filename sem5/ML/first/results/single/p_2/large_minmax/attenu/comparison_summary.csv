@@ -1,0 +1,2 @@
+﻿dataset,objects,features,p,k,scale,initial_matrix_max_abs_error,pair_agreement,max_merge_height_difference,matching_steps,shared_tree_nodes,manual_sizes,scipy_sizes,scatter_dimensions,cluster_file,dendrogram_file,scatter_file
+attenu,182,3,2,3,"min–max [0, 1]",0.00000000000000044409,1,0.00000,181,181,"166,12,4","166,12,4",3,results\single\p_2\large_minmax\attenu\attenu_clusters_p2_k3.csv,results\single\p_2\large_minmax\attenu\attenu_dendrogram_p2.png,results\single\p_2\large_minmax\attenu\attenu_scatter_p2.png
