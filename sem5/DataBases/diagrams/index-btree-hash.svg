@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="441" viewBox="0 0 1000 441" role="img" aria-labelledby="title description">
+  <title id="title">Поиск по номеру самоката</title>
+  <desc id="description">Для диапазона от 40 до 45 B-tree спускается в лист с наименьшим подходящим ключом и читает соседние ключи. Для номера 42 Hash вычисляет хеш, ищет ссылки в корзине и проверяет найденные строки.</desc>
+  <style>
+    .heading {font: 700 25px system-ui, sans-serif; fill: #f3f5f7}
+    .subheading {font: 700 18px system-ui, sans-serif; fill: #f3f5f7}
+    .body {font: 550 15px system-ui, sans-serif; fill: #e6e9ed}
+    .muted {font: 450 14px system-ui, sans-serif; fill: #b6bdc7}
+    .small {font: 450 13px system-ui, sans-serif; fill: #b6bdc7}
+    .code {font: 500 14px Menlo, Consolas, monospace; fill: #d7dce3}
+    .key {font: 700 14px Menlo, Consolas, monospace; fill: #9ce4ff}
+    .accent {font: 700 14px system-ui, sans-serif; fill: #9ce4ff}
+    .reject {font: 700 14px system-ui, sans-serif; fill: #f9b9aa}
+    .number {font: 700 22px system-ui, sans-serif; fill: #f3f5f7}
+    .panel, .box {fill: #20252b; stroke: #454d57; stroke-width: 1.15}
+    .box {fill: #171c22}
+    .selected {fill: #183240; stroke: #73d5ff; stroke-width: 1.25}
+    .alert {fill: #38282a; stroke: #c9877d; stroke-width: 1.15}
+    .line, .connector, .guide {fill: none; stroke: #73d5ff; stroke-width: 1.5}
+    .connector {stroke: #657280}
+    .guide {stroke: #657280; stroke-dasharray: 4 4}
+    .rule {stroke: #414852; stroke-width: 1}
+  </style>
+  <defs>
+    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.8" fill="#404851"/>
+    </pattern>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M1 1L7 4L1 7" class="line"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="441" rx="16" fill="#171b20"/>
+  <rect width="1000" height="441" rx="16" fill="url(#grid)"/>
+  <text x="30" y="45" class="heading" text-anchor="start">Поиск по номеру самоката</text>
+  <text x="30" y="69" class="muted" text-anchor="start">B-tree хранит порядок ключей. Hash вычисляет корзину по ключу.</text>
+  <rect x="30" y="94" width="458" height="320" rx="12" class="panel"/>
+  <text x="48" y="122" class="subheading" text-anchor="start">B-tree</text>
+  <text x="48" y="145" class="code" text-anchor="start">WHERE scooter_id BETWEEN 40 AND 45</text>
+  <rect x="512" y="94" width="458" height="320" rx="12" class="panel"/>
+  <text x="530" y="122" class="subheading" text-anchor="start">Hash</text>
+  <text x="530" y="145" class="code" text-anchor="start">WHERE scooter_id = 42</text>
+  <text x="259" y="171" class="small" text-anchor="middle">Корень · ключи-разделители</text>
+  <rect x="193" y="180" width="132" height="38" rx="8" class="selected"/>
+  <text x="259.0" y="204.0" class="key" text-anchor="middle">40  |  44</text>
+  <path d="M259 218V229H107V251M259 229H402V251" class="connector"/>
+  <path d="M259 218V251" class="line" marker-end="url(#arrow)"/>
+  <rect x="48" y="255" width="118" height="37" rx="8" class="box"/>
+  <text x="107.0" y="278.5" class="code" text-anchor="middle">37 · 38 · 39</text>
+  <rect x="199" y="255" width="120" height="37" rx="8" class="selected"/>
+  <text x="259.0" y="278.5" class="key" text-anchor="middle">40 · 42 · 43</text>
+  <rect x="341" y="255" width="122" height="37" rx="8" class="box"/>
+  <text x="351" y="278" class="key" text-anchor="start">44 · 45</text>
+  <text x="410" y="278" class="code" text-anchor="start">· 46</text>
+  <path d="M322 274H338" class="line" marker-end="url(#arrow)"/>
+  <text x="259" y="317" class="small" text-anchor="middle">Читаем соседние ключи до границы на 46</text>
+  <path d="M259 328V349" class="line" marker-end="url(#arrow)"/>
+  <rect x="93" y="353" width="332" height="38" rx="8" class="box"/>
+  <text x="259.0" y="377.0" class="body" text-anchor="middle">Ключи 40–45 → ссылки на поездки</text>
+  <rect x="532" y="180" width="114" height="38" rx="8" class="selected"/>
+  <text x="589.0" y="204.0" class="key" text-anchor="middle">hash(42)</text>
+  <path d="M652 199H675" class="line" marker-end="url(#arrow)"/>
+  <rect x="681" y="180" width="269" height="38" rx="8" class="box"/>
+  <text x="815.5" y="204.0" class="body" text-anchor="middle">Корзина B · хеши и ссылки</text>
+  <path d="M815 218V243" class="line" marker-end="url(#arrow)"/>
+  <rect x="681" y="247" width="269" height="38" rx="8" class="box"/>
+  <text x="815.5" y="271.0" class="body" text-anchor="middle">Кандидаты из корзины</text>
+  <path d="M815 285V310" class="line" marker-end="url(#arrow)"/>
+  <rect x="681" y="314" width="269" height="38" rx="8" class="selected"/>
+  <text x="815.5" y="338.0" class="key" text-anchor="middle">Проверка scooter_id = 42</text>
+  <text x="532" y="378" class="muted" text-anchor="start">При коллизии совпадение проверяют по строке.</text>
+</svg>

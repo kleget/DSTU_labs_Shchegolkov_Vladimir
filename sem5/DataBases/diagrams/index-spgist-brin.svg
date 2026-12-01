@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="489" viewBox="0 0 1000 489" role="img" aria-labelledby="title description">
+  <title id="title">Как индексы отбрасывают лишние области</title>
+  <desc id="description">Пример SP-GiST делит плоскость на части, а запрос пересекает несколько частей. BRIN для часа 1 февраля выбирает страницы 384–511 по минимуму и максимуму started_at, после чего перепроверяет строки.</desc>
+  <style>
+    .heading {font: 700 25px system-ui, sans-serif; fill: #f3f5f7}
+    .subheading {font: 700 18px system-ui, sans-serif; fill: #f3f5f7}
+    .body {font: 550 15px system-ui, sans-serif; fill: #e6e9ed}
+    .muted {font: 450 14px system-ui, sans-serif; fill: #b6bdc7}
+    .small {font: 450 13px system-ui, sans-serif; fill: #b6bdc7}
+    .code {font: 500 14px Menlo, Consolas, monospace; fill: #d7dce3}
+    .key {font: 700 14px Menlo, Consolas, monospace; fill: #9ce4ff}
+    .accent {font: 700 14px system-ui, sans-serif; fill: #9ce4ff}
+    .reject {font: 700 14px system-ui, sans-serif; fill: #f9b9aa}
+    .number {font: 700 22px system-ui, sans-serif; fill: #f3f5f7}
+    .panel, .box {fill: #20252b; stroke: #454d57; stroke-width: 1.15}
+    .box {fill: #171c22}
+    .selected {fill: #183240; stroke: #73d5ff; stroke-width: 1.25}
+    .alert {fill: #38282a; stroke: #c9877d; stroke-width: 1.15}
+    .line, .connector, .guide {fill: none; stroke: #73d5ff; stroke-width: 1.5}
+    .connector {stroke: #657280}
+    .guide {stroke: #657280; stroke-dasharray: 4 4}
+    .rule {stroke: #414852; stroke-width: 1}
+  </style>
+  <defs>
+    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.8" fill="#404851"/>
+    </pattern>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M1 1L7 4L1 7" class="line"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="489" rx="16" fill="#171b20"/>
+  <rect width="1000" height="489" rx="16" fill="url(#grid)"/>
+  <text x="30" y="45" class="heading" text-anchor="start">Как индексы отбрасывают лишние области</text>
+  <text x="30" y="69" class="muted" text-anchor="start">SP-GiST делит пространство ключей. BRIN отбирает диапазоны страниц таблицы по сводкам.</text>
+  <rect x="30" y="94" width="458" height="364" rx="12" class="panel"/>
+  <text x="48" y="122" class="subheading" text-anchor="start">SP-GiST · пример с точками</text>
+  <rect x="512" y="94" width="458" height="364" rx="12" class="panel"/>
+  <text x="530" y="122" class="subheading" text-anchor="start">BRIN · пример из твоего замера</text>
+  <text x="48" y="145" class="muted" text-anchor="start">Запрос ищет точки в голубом прямоугольнике.</text>
+  <rect x="49" y="166" width="420" height="207" rx="5" class="box"/>
+  <rect x="229" y="185" width="113" height="71" rx="3" fill="#265166" fill-opacity="0.7" stroke="#73d5ff" stroke-width="1.5"/>
+  <path d="M259 166V373M49 270H469M364 166V270M259 218H469" class="connector"/>
+  <circle cx="90" cy="235" r="4" fill="#a0abb7"/>
+  <circle cx="151" cy="198" r="4" fill="#a0abb7"/>
+  <circle cx="244" cy="208" r="4" fill="#9ce4ff"/>
+  <circle cx="305" cy="235" r="4" fill="#9ce4ff"/>
+  <circle cx="391" cy="194" r="4" fill="#a0abb7"/>
+  <circle cx="415" cy="246" r="4" fill="#a0abb7"/>
+  <circle cx="129" cy="302" r="4" fill="#a0abb7"/>
+  <circle cx="205" cy="347" r="4" fill="#a0abb7"/>
+  <circle cx="296" cy="334" r="4" fill="#a0abb7"/>
+  <circle cx="426" cy="317" r="4" fill="#a0abb7"/>
+  <text x="48" y="412" class="body" text-anchor="start">Запрос пересекает границы областей.</text>
+  <text x="48" y="435" class="muted" text-anchor="start">Поиск идёт в каждую пересечённую часть.</text>
+  <text x="530" y="145" class="key" text-anchor="start">01.02.2025, с 12:00 до 13:00</text>
+  <text x="530" y="176" class="small" text-anchor="start">Страницы</text>
+  <text x="672" y="176" class="small" text-anchor="start">Минимум → максимум started_at</text>
+  <rect x="530" y="187" width="421" height="37" rx="8" class="box"/>
+  <text x="543" y="211" class="code" text-anchor="start">256–383</text>
+  <text x="672" y="211" class="code" text-anchor="start">20.01 00:32 → 29.01 12:47</text>
+  <rect x="530" y="232" width="421" height="37" rx="8" class="selected"/>
+  <text x="543" y="256" class="key" text-anchor="start">384–511</text>
+  <text x="672" y="256" class="key" text-anchor="start">29.01 12:48 → 08.02 01:03</text>
+  <rect x="530" y="277" width="421" height="37" rx="8" class="box"/>
+  <text x="543" y="301" class="code" text-anchor="start">512–639</text>
+  <text x="672" y="301" class="code" text-anchor="start">08.02 01:04 → 17.02 13:19</text>
+  <path d="M951 250H955Q961 250 961 256V324Q961 332 951 332H751Q741 332 741 342V346" class="line" marker-end="url(#arrow)"/>
+  <rect x="530" y="348" width="421" height="38" rx="8" class="box"/>
+  <text x="740.5" y="372.0" class="body" text-anchor="middle">Перепроверяем строки на 128 страницах</text>
+  <text x="530" y="412" class="body" text-anchor="start">Подошли 60 поездок, 13 636 строк отброшено.</text>
+  <text x="530" y="435" class="muted" text-anchor="start">Соседние сводки не пересекаются с часом.</text>
+</svg>

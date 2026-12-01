@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="265" viewBox="0 0 1000 265" role="img" aria-labelledby="title description">
+  <title id="title">ЛР 4 · Как окно работает с тарифами</title>
+  <desc id="description">refresh выполняет SELECT, чтобы показать тарифы в окне. add_tariff выполняет INSERT, чтобы сохранить тариф. В таблице tariffs два поля, name и price_per_minute.</desc>
+  <style>
+    .heading {font: 700 25px system-ui, sans-serif; fill: #f3f5f7}
+    .caption {font: 450 14px system-ui, sans-serif; fill: #b6bdc7}
+    .card {fill: #20252b; stroke: #454d57; stroke-width: 1.2}
+    .card-title {font: 700 20px Menlo, Consolas, monospace; fill: #f3f5f7}
+    .field {font: 500 16px Menlo, Consolas, monospace; fill: #e6e9ed}
+    .type {font: 500 14px Menlo, Consolas, monospace; fill: #b6bdc7}
+    .pk, .fk, .temp {font: 700 12px Menlo, Consolas, monospace}
+    .pk {fill: #ffd166}
+    .fk {fill: #73d5ff}
+    .temp {fill: #b6bdc7}
+    .rule {stroke: #414852; stroke-width: 1}
+    .link {fill: none; stroke: #73d5ff; stroke-width: 1.5}
+    .edge-label {font: 600 13px Menlo, Consolas, monospace; fill: #8bdcff}
+    .stage {fill: #20252b; stroke: #454d57}
+    .stage-label {font: 600 14px system-ui, sans-serif; fill: #e6e9ed}
+  </style>
+  <defs>
+    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.8" fill="#404851"/>
+    </pattern>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M1 1L7 4L1 7" class="link"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="265" rx="16" fill="#171b20"/>
+  <rect width="1000" height="265" rx="16" fill="url(#grid)"/>
+  <text x="30" y="45" class="heading" text-anchor="start">ЛР 4 · Как окно работает с тарифами</text>
+  <text x="30" y="69" class="caption" text-anchor="start">Приложение отправляет команды через psycopg2.</text>
+  <g transform="translate(30 100)">
+    <rect class="card" width="370" height="114" rx="12"/>
+    <text x="16" y="27" class="card-title" text-anchor="start">lab_4/app.py</text>
+    <path class="rule" d="M0.7 42H369.3"/>
+    <text x="49" y="66" class="field" text-anchor="start">refresh()</text>
+    <text x="354" y="66" class="type" text-anchor="end">Обновить список</text>
+    <text x="49" y="102" class="field" text-anchor="start">add_tariff()</text>
+    <text x="354" y="102" class="type" text-anchor="end">Добавить</text>
+  </g>
+  <g transform="translate(600 100)">
+    <rect class="card" width="370" height="114" rx="12"/>
+    <text x="16" y="27" class="card-title" text-anchor="start">tariffs</text>
+    <path class="rule" d="M0.7 42H369.3"/>
+    <text x="16" y="65" class="pk" text-anchor="start">PK</text>
+    <text x="49" y="66" class="field" text-anchor="start">name</text>
+    <text x="354" y="66" class="type" text-anchor="end">text</text>
+    <text x="49" y="102" class="field" text-anchor="start">price_per_minute</text>
+    <text x="354" y="102" class="type" text-anchor="end">integer</text>
+  </g>
+  <path d="M600 160H401" class="link" marker-end="url(#arrow)"/>
+  <path d="M400 196H599" class="link" marker-end="url(#arrow)"/>
+  <text x="500" y="149" class="edge-label" text-anchor="middle">SELECT</text>
+  <text x="500" y="185" class="edge-label" text-anchor="middle">INSERT</text>
+  <text x="600" y="239" class="caption" text-anchor="start">Имя уникально, цена больше нуля.</text>
+</svg>

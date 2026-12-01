@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="548" viewBox="0 0 1000 548" role="img" aria-labelledby="title description">
+  <title id="title">Какие строки и ключи попадают в индекс</title>
+  <desc id="description">Частичный индекс хранит ссылки только на незавершённые поездки. Составной индекс сортирует сначала по пользователю, затем по времени. Индекс по выражению хранит email в нижнем регистре.</desc>
+  <style>
+    .heading {font: 700 25px system-ui, sans-serif; fill: #f3f5f7}
+    .subheading {font: 700 18px system-ui, sans-serif; fill: #f3f5f7}
+    .body {font: 550 15px system-ui, sans-serif; fill: #e6e9ed}
+    .muted {font: 450 14px system-ui, sans-serif; fill: #b6bdc7}
+    .small {font: 450 13px system-ui, sans-serif; fill: #b6bdc7}
+    .code {font: 500 14px Menlo, Consolas, monospace; fill: #d7dce3}
+    .key {font: 700 14px Menlo, Consolas, monospace; fill: #9ce4ff}
+    .accent {font: 700 14px system-ui, sans-serif; fill: #9ce4ff}
+    .reject {font: 700 14px system-ui, sans-serif; fill: #f9b9aa}
+    .number {font: 700 22px system-ui, sans-serif; fill: #f3f5f7}
+    .panel, .box {fill: #20252b; stroke: #454d57; stroke-width: 1.15}
+    .box {fill: #171c22}
+    .selected {fill: #183240; stroke: #73d5ff; stroke-width: 1.25}
+    .alert {fill: #38282a; stroke: #c9877d; stroke-width: 1.15}
+    .line, .connector, .guide {fill: none; stroke: #73d5ff; stroke-width: 1.5}
+    .connector {stroke: #657280}
+    .guide {stroke: #657280; stroke-dasharray: 4 4}
+    .rule {stroke: #414852; stroke-width: 1}
+  </style>
+  <defs>
+    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.8" fill="#404851"/>
+    </pattern>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M1 1L7 4L1 7" class="line"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="548" rx="16" fill="#171b20"/>
+  <rect width="1000" height="548" rx="16" fill="url(#grid)"/>
+  <text x="30" y="45" class="heading" text-anchor="start">Какие строки и ключи попадают в индекс</text>
+  <text x="30" y="69" class="muted" text-anchor="start">Частичный индекс отбирает строки. Составной и индекс по выражению задают вид ключа.</text>
+  <rect x="30" y="94" width="458" height="260" rx="12" class="panel"/>
+  <text x="48" y="122" class="subheading" text-anchor="start">Частичный</text>
+  <text x="48" y="145" class="code" text-anchor="start">WHERE finished_at IS NULL</text>
+  <rect x="512" y="94" width="458" height="260" rx="12" class="panel"/>
+  <text x="530" y="122" class="subheading" text-anchor="start">Составной</text>
+  <text x="530" y="145" class="code" text-anchor="start">(user_id, started_at)</text>
+  <text x="50" y="174" class="small" text-anchor="start">Поездка</text>
+  <text x="135" y="174" class="small" text-anchor="start">finished_at</text>
+  <text x="334" y="174" class="small" text-anchor="start">Ключ user_id</text>
+  <rect x="49" y="184" width="231" height="36" rx="8" class="box"/>
+  <text x="60" y="207" class="code" text-anchor="start">179950</text>
+  <text x="135" y="207" class="muted" text-anchor="start">есть время</text>
+  <rect x="49" y="226" width="231" height="36" rx="8" class="selected"/>
+  <text x="60" y="249" class="key" text-anchor="start">179951</text>
+  <text x="135" y="249" class="code" text-anchor="start">NULL</text>
+  <rect x="49" y="268" width="231" height="36" rx="8" class="selected"/>
+  <text x="60" y="291" class="key" text-anchor="start">179952</text>
+  <text x="135" y="291" class="code" text-anchor="start">NULL</text>
+  <path d="M289 244H324" class="line" marker-end="url(#arrow)"/>
+  <path d="M289 286H324" class="line" marker-end="url(#arrow)"/>
+  <rect x="332" y="226" width="132" height="36" rx="8" class="selected"/>
+  <text x="398.0" y="249.0" class="key" text-anchor="middle">9951</text>
+  <rect x="332" y="268" width="132" height="36" rx="8" class="selected"/>
+  <text x="398.0" y="291.0" class="key" text-anchor="middle">9952</text>
+  <text x="48" y="331" class="muted" text-anchor="start">В индекс попали две из трёх показанных строк.</text>
+  <text x="534" y="174" class="small" text-anchor="start">user_id</text>
+  <text x="650" y="174" class="small" text-anchor="start">started_at · показана дата</text>
+  <rect x="530" y="184" width="422" height="30" rx="8" class="box"/>
+  <text x="545" y="204" class="code" text-anchor="start">41</text>
+  <text x="650" y="204" class="code" text-anchor="start">11.03.2025</text>
+  <rect x="530" y="217" width="422" height="30" rx="8" class="box"/>
+  <text x="545" y="237" class="code" text-anchor="start">42</text>
+  <text x="650" y="237" class="code" text-anchor="start">25.02.2025</text>
+  <rect x="530" y="250" width="422" height="30" rx="8" class="selected"/>
+  <text x="545" y="270" class="key" text-anchor="start">42</text>
+  <text x="650" y="270" class="key" text-anchor="start">04.03.2025</text>
+  <rect x="530" y="283" width="422" height="30" rx="8" class="selected"/>
+  <text x="545" y="303" class="key" text-anchor="start">42</text>
+  <text x="650" y="303" class="key" text-anchor="start">11.03.2025</text>
+  <text x="530" y="331" class="muted" text-anchor="start">У пользователя 42 ищем поездки с 1 марта.</text>
+  <rect x="30" y="372" width="940" height="149" rx="12" class="panel"/>
+  <text x="48" y="400" class="subheading" text-anchor="start">Индекс по выражению</text>
+  <text x="48" y="423" class="code" text-anchor="start">ON users (lower(email))</text>
+  <text x="51" y="451" class="small" text-anchor="start">email в таблице</text>
+  <text x="594" y="451" class="small" text-anchor="start">Ключ в индексе</text>
+  <rect x="50" y="460" width="348" height="36" rx="8" class="box"/>
+  <text x="224.0" y="483.0" class="code" text-anchor="middle">Rider42@example.test</text>
+  <path d="M410 478H580" class="line" marker-end="url(#arrow)"/>
+  <text x="495" y="467" class="key" text-anchor="middle">lower(email)</text>
+  <rect x="594" y="460" width="356" height="36" rx="8" class="selected"/>
+  <text x="772.0" y="483.0" class="key" text-anchor="middle">rider42@example.test</text>
+</svg>

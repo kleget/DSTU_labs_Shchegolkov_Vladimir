@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="472" viewBox="0 0 1000 472" role="img" aria-labelledby="title description">
+  <title id="title">Поиск по тегам и описанию самоката</title>
+  <desc id="description">GIN по тегу амортизатор возвращает ссылки на строки. GiST ищет по сигнатурам и передаёт подходящие строки на перепроверку полнотекстового условия.</desc>
+  <style>
+    .heading {font: 700 25px system-ui, sans-serif; fill: #f3f5f7}
+    .subheading {font: 700 18px system-ui, sans-serif; fill: #f3f5f7}
+    .body {font: 550 15px system-ui, sans-serif; fill: #e6e9ed}
+    .muted {font: 450 14px system-ui, sans-serif; fill: #b6bdc7}
+    .small {font: 450 13px system-ui, sans-serif; fill: #b6bdc7}
+    .code {font: 500 14px Menlo, Consolas, monospace; fill: #d7dce3}
+    .key {font: 700 14px Menlo, Consolas, monospace; fill: #9ce4ff}
+    .accent {font: 700 14px system-ui, sans-serif; fill: #9ce4ff}
+    .reject {font: 700 14px system-ui, sans-serif; fill: #f9b9aa}
+    .number {font: 700 22px system-ui, sans-serif; fill: #f3f5f7}
+    .panel, .box {fill: #20252b; stroke: #454d57; stroke-width: 1.15}
+    .box {fill: #171c22}
+    .selected {fill: #183240; stroke: #73d5ff; stroke-width: 1.25}
+    .alert {fill: #38282a; stroke: #c9877d; stroke-width: 1.15}
+    .line, .connector, .guide {fill: none; stroke: #73d5ff; stroke-width: 1.5}
+    .connector {stroke: #657280}
+    .guide {stroke: #657280; stroke-dasharray: 4 4}
+    .rule {stroke: #414852; stroke-width: 1}
+  </style>
+  <defs>
+    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.8" fill="#404851"/>
+    </pattern>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+      <path d="M1 1L7 4L1 7" class="line"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="472" rx="16" fill="#171b20"/>
+  <rect width="1000" height="472" rx="16" fill="url(#grid)"/>
+  <text x="30" y="45" class="heading" text-anchor="start">Поиск по тегам и описанию самоката</text>
+  <text x="30" y="69" class="muted" text-anchor="start">В лабораторной GIN индексирует элементы массива, а GiST — выражение to_tsvector(...).</text>
+  <rect x="30" y="94" width="458" height="350" rx="12" class="panel"/>
+  <text x="48" y="122" class="subheading" text-anchor="start">GIN · элементы массива</text>
+  <text x="48" y="145" class="code" text-anchor="start">tags @&gt; ARRAY[&#x27;амортизатор&#x27;]</text>
+  <rect x="512" y="94" width="458" height="350" rx="12" class="panel"/>
+  <text x="530" y="122" class="subheading" text-anchor="start">GiST · полнотекстовый поиск</text>
+  <text x="530" y="145" class="code" text-anchor="start">«подвеска» → лексема «подвеск»</text>
+  <text x="48" y="180" class="small" text-anchor="start">Тег</text>
+  <text x="231" y="180" class="small" text-anchor="start">Самокаты по ссылкам</text>
+  <rect x="48" y="191" width="157" height="36" rx="8" class="box"/>
+  <text x="126.5" y="214.0" class="code" text-anchor="middle">GPS</text>
+  <rect x="48" y="240" width="157" height="36" rx="8" class="selected"/>
+  <text x="126.5" y="263.0" class="key" text-anchor="middle">амортизатор</text>
+  <path d="M207 209H224" class="connector"/>
+  <path d="M207 258H226" class="line" marker-end="url(#arrow)"/>
+  <rect x="232" y="191" width="237" height="36" rx="8" class="box"/>
+  <text x="350.5" y="214.0" class="code" text-anchor="middle">id 1, 2, 3, …</text>
+  <rect x="232" y="240" width="237" height="36" rx="8" class="selected"/>
+  <text x="350.5" y="263.0" class="key" text-anchor="middle">id 50, 100, 150, …</text>
+  <path d="M350 276V324" class="line" marker-end="url(#arrow)"/>
+  <rect x="232" y="328" width="237" height="36" rx="8" class="selected"/>
+  <text x="350.5" y="351.0" class="accent" text-anchor="middle">100 самокатов</text>
+  <text x="48" y="404" class="muted" text-anchor="start">По одному тегу находим список его строк.</text>
+  <rect x="647" y="177" width="188" height="36" rx="8" class="box"/>
+  <text x="741.0" y="200.0" class="body" text-anchor="middle">Сигнатуры ветвей</text>
+  <path d="M741 213V225H639V242" class="line" marker-end="url(#arrow)"/>
+  <path d="M741 225H852V242" class="connector"/>
+  <rect x="530" y="246" width="218" height="37" rx="8" class="selected"/>
+  <text x="639.0" y="269.5" class="accent" text-anchor="middle">Возможно совпадение</text>
+  <rect x="757" y="246" width="194" height="37" rx="8" class="box"/>
+  <text x="854.0" y="269.5" class="muted" text-anchor="middle">Ветвь пропущена</text>
+  <path d="M639 283V311" class="line" marker-end="url(#arrow)"/>
+  <rect x="530" y="315" width="421" height="57" rx="8" class="selected"/>
+  <text x="740.5" y="348.5" class="body" text-anchor="middle">Сверяем условие со строкой «…с подвеской»</text>
+  <text x="530" y="404" class="muted" text-anchor="start">Лишние кандидаты отсеиваются при проверке.</text>
+</svg>
