@@ -2,6 +2,23 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "Python: run active file",
+            "type": "process",
+            "command": "${workspaceFolder}/.venv/bin/python",
+            "windows": {
+                "command": "${workspaceFolder}/.venv/Scripts/python.exe"
+            },
+            "args": ["${file}"],
+            "options": {
+                "cwd": "${fileDirname}"
+            },
+            "problemMatcher": [],
+            "group": {
+                "kind": "build",
+                "isDefault": "**/*.py"
+            }
+        },
+        {
             "label": "Run active C++ lab (MSVC)",
             "type": "shell",
             "command": "${workspaceFolder}\\.vscode\\run-cpp.cmd",
@@ -27,7 +44,7 @@
         },
         {
             "type": "process",
-            "label": "C/C++: cl.exe build active file",
+            "label": "C++: build active file",
             "command": "powershell.exe",
             "args": [
                 "-NoProfile",
@@ -40,6 +57,26 @@
                 "-Workspace",
                 "${workspaceFolder}"
             ],
+            "osx": {
+                "command": "/bin/sh",
+                "args": [
+                    "${workspaceFolder}/.vscode/build-cpp.sh",
+                    "${relativeFile}"
+                ],
+                "problemMatcher": {
+                    "owner": "cpp",
+                    "source": "clang",
+                    "fileLocation": "absolute",
+                    "pattern": {
+                        "regexp": "^(.+):(\\d+):(\\d+): (?:fatal )?(error|warning): (.*)$",
+                        "file": 1,
+                        "line": 2,
+                        "column": 3,
+                        "severity": 4,
+                        "message": 5
+                    }
+                }
+            },
             "options": {
                 "cwd": "${workspaceFolder}"
             },
@@ -48,9 +85,9 @@
             ],
             "group": {
                 "kind": "build",
-                "isDefault": true
+                "isDefault": "**/*.cpp"
             },
-            "detail": "Build the active .cpp with MSVC x64 and debug symbols in out/cpp."
+            "detail": "Build the active .cpp with debug symbols in out/cpp (Apple Clang on macOS, MSVC on Windows)."
         },
         {
             "label": "C++: build all .cpp in active folder (MSVC)",

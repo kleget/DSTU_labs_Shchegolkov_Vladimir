@@ -1,4 +1,5 @@
 .idea/
+.DS_Store
 /extensions/
 venv/
 .venv/
@@ -7,6 +8,8 @@ __pycache__/
 test.py
 *.class
 *.txt
+!/sem5/ML/поэзия.txt
+!/sem5/ML/second/lab2.txt
 
 # Visual Studio cache and build output
 .vs/
@@ -20,6 +23,7 @@ test.py
 !/.vscode/launch.json
 !/.vscode/tasks.json
 !/.vscode/build-cpp.ps1
+!/.vscode/build-cpp.sh
 !/.vscode/run-cpp.cmd
 !/.vscode/extensions.json
 !/.vscode/README-cpp.md
@@ -40,6 +44,8 @@ test.py
 
 # Local C++ runner output
 /out/cpp/
+*.dSYM/
+*.o
 
 # Old semester 4 lab projects kept locally under the output directory
 /out/lab4/
@@ -54,3 +60,14 @@ test.py
 /sem4/coursavaya/Теория_к_защите_ВМО21.md
 
 /sem5/ML/first/лаба_одногруппника
+/sem4/labs_from_Daniil/
+/sem5/ML/second/stepchenkov_lab2/
+/sem5/ML/third/popova_lab3/
+
+# Local archives containing Python environments
+/sem5/ML/second/stepchenkov_lab2.zip
+/sem5/ML/third/popova_lab3.zip
+
+# Generated site and local hosting settings
+/schedule-dstu/dist/
+/schedule-dstu/.openai/

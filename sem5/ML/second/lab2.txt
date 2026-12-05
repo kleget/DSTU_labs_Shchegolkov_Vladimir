@@ -1,0 +1,956 @@
+# ============================================================
+# Лабораторная работа №2: дискриминантный анализ
+# Формулы и алгоритм: Орлова И.В. (ред.), гл. 5, § 5.1.2–5.3.
+#
+# Меню:
+#   1 — example_5_1.csv                   (пример 5.1 книги)
+#   2 — regions_task_5_1.csv              (задача 5.1: регионы ЦФО)
+#   3 — city_lifestyle_dataset.csv        (города мира; группы по country)
+#   4 — Heart Prediction Quantum Dataset.csv (2 класса, 500 объектов)
+#   0 — ввести путь к другому CSV
+#   q — выход
+# ============================================================
+
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.patches import Ellipse
+from scipy.stats import chi2
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+
+DECIMALS = 6
+MAX_PRINT_OBJECTS = 30
+MAX_POINT_LABELS = 40
+
+PROGRAM_DIR = Path(__file__).resolve().parent
+
+COLOR_M1 = "#0f766e"
+COLOR_M2 = "#c2410c"
+COLOR_M0 = "#4b5563"
+COLOR_ERROR = "#111827"
+
+M0_CODES = ("0", "9", "", "nan", "M0", "м0", "?")
+
+
+# ============================================================
+# СЛОВАРЬ ПЕРЕВОДОВ
+# ============================================================
+
+FEATURE_TRANSLATIONS = {
+    # --- example_5_1.csv ---
+    "Предприятие": "Предприятие",
+    "Группа": "Группа",
+    "Стоимость ОПФ": "Стоимость ОПФ",
+    "Персонал": "Персонал",
+    "Прибыль": "Прибыль",
+    # --- regions_task_5_1.csv ---
+    "Название": "Название",
+    "Фактическая группа (кластер в лаб. 1)": "Фактическая группа (кластер в лаб. 1)",
+    "Покупка товаров и оплата услуг": "Покупка товаров и оплата услуг",
+    "Приобретение недвижимости": "Приобретение недвижимости",
+    "Прирост (уменьшение) денег на руках у населения": "Прирост (уменьшение) денег на руках у населения",
+    # --- city_lifestyle_dataset.csv ---
+    "city_name": "Город",
+    "country": "Страна",
+    "population_density": "Плотность населения",
+    "avg_income": "Средний доход",
+    "internet_penetration": "Проникновение интернета",
+    "avg_rent": "Средняя аренда",
+    "air_quality_index": "Индекс качества воздуха",
+    "public_transport_score": "Оценка общественного транспорта",
+    "happiness_score": "Индекс счастья",
+    "green_space_ratio": "Доля зелёных зон",
+    # --- Heart Prediction Quantum Dataset.csv ---
+    "Age": "Возраст",
+    "Gender": "Пол",
+    "BloodPressure": "Артериальное давление",
+    "Cholesterol": "Холестерин",
+    "HeartRate": "Пульс",
+    "QuantumPatternFeature": "Квантовый признак",
+    "HeartDisease": "Болезнь сердца",
+    # --- служебные ---
+    "Фактическая группа": "Фактическая группа",
+}
+
+
+def ru(name):
+    """Перевод имени столбца/признака на русский (если есть в словаре)."""
+    return FEATURE_TRANSLATIONS.get(name, name)
+
+
+# ============================================================
+# ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+# ============================================================
+
+def num(x, decimals=DECIMALS):
+    return f"{x:.{decimals}f}"
+
+
+def print_title(text):
+    print("\n" + "-" * 70)
+    print(text)
+    print("-" * 70)
+
+
+def print_matrix(name, matrix, row_names, col_names):
+    print(f"\n{name}:")
+    table = pd.DataFrame(matrix,
+                         index=[ru(r) for r in row_names],
+                         columns=[ru(c) for c in col_names])
+    print(table.to_string(float_format=lambda v: num(v)))
+
+
+def print_input_matrix(name, matrix, row_labels, feature_names, max_rows=MAX_PRINT_OBJECTS):
+    """
+    Печатает матрицу объектов × признаки с подписями строк и столбцов.
+    Если строк больше max_rows — показывает первые и последние.
+    """
+    if matrix.shape[0] == 0:
+        print(f"\n{name}: пусто (0 объектов)")
+        return
+    print(f"\n{name}:  размер {matrix.shape[0]} × {matrix.shape[1]}")
+    columns = [ru(x) for x in feature_names]
+    df_show = pd.DataFrame(matrix, columns=columns)
+    df_show.insert(0, "Объект", row_labels)
+    if len(df_show) > max_rows:
+        half = max_rows // 2
+        head = df_show.head(half)
+        tail = df_show.tail(half)
+        sep = pd.DataFrame([["…"] + ["…"] * len(columns)], columns=df_show.columns)
+        df_show = pd.concat([head, sep, tail], ignore_index=True)
+        print(f"(показаны первые {half} и последние {half} из {matrix.shape[0]} объектов)")
+    print(df_show.to_string(index=False, float_format=lambda v: num(v)))
+
+
+def formula_text(coefficients, constant=None, decimals=DECIMALS):
+    parts = [] if constant is None else [num(constant, decimals)]
+    for j, value in enumerate(coefficients, start=1):
+        if not parts:
+            parts.append(f"{'−' if value < 0 else ''}{num(abs(value), decimals)}·x{j}")
+        else:
+            parts.append(f"{'−' if value < 0 else '+'} {num(abs(value), decimals)}·x{j}")
+    return " ".join(parts)
+
+
+def print_vector(name, values, names):
+    print(f"\n{name}:")
+    for feature, value in zip(names, values):
+        print(f"  {ru(feature):<40} {num(value)}")
+
+
+def read_csv_robust(path):
+    file_path = Path(path).expanduser()
+    if not file_path.exists():
+        raise FileNotFoundError(f"Файл не найден: {file_path}")
+    errors = []
+    for encoding in ("utf-8-sig", "utf-8", "cp1251"):
+        try:
+            return pd.read_csv(file_path, sep=None, engine="python", encoding=encoding)
+        except Exception as exc:
+            errors.append(f"{encoding}: {exc}")
+    raise ValueError("Не удалось прочитать CSV.\n" + "\n".join(errors))
+
+
+def ask_yes_no(prompt, default=False):
+    hint = "Y/n" if default else "y/N"
+    while True:
+        raw = input(f"{prompt} [{hint}]: ").strip().lower()
+        if not raw:
+            return default
+        if raw in ("y", "yes", "д", "да"):
+            return True
+        if raw in ("n", "no", "н", "нет"):
+            return False
+        print("Ответьте y (да) или n (нет).")
+
+
+def code_text(value):
+    if pd.isna(value):
+        return ""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value).strip()
+
+
+def choose_from_list(prompt, items, default_index=1):
+    while True:
+        raw = input(f"{prompt} [Enter = {default_index}]: ").strip()
+        if not raw:
+            return default_index
+        try:
+            choice = int(raw)
+        except ValueError:
+            print("Введите целое число.")
+            continue
+        if 1 <= choice <= len(items):
+            return choice
+        print("Номер вне диапазона.")
+
+
+# ============================================================
+# ОПРЕДЕЛИТЕЛЬ И ОБРАТНАЯ МАТРИЦА (шаг 5, с. 206)
+# ============================================================
+
+def determinant(matrix):
+    a = np.array(matrix, dtype=float)
+    size = a.shape[0]
+    det = 1.0
+    for col in range(size):
+        pivot = col + int(np.argmax(np.abs(a[col:, col])))
+        if a[pivot, col] == 0.0:
+            return 0.0
+        if pivot != col:
+            a[[col, pivot]] = a[[pivot, col]]
+            det = -det
+        det *= a[col, col]
+        for row in range(col + 1, size):
+            a[row, col:] -= a[row, col] / a[col, col] * a[col, col:]
+    return det
+
+
+def inverse_by_adjugate(matrix):
+    size = matrix.shape[0]
+    det = determinant(matrix)
+    if size == 1:
+        return np.array([[1.0 / det]]), det
+    cofactors = np.zeros_like(matrix, dtype=float)
+    for j in range(size):
+        for l in range(size):
+            minor = np.delete(np.delete(matrix, j, axis=0), l, axis=1)
+            cofactors[j, l] = (-1) ** (j + l) * determinant(minor)
+    adjugate = cofactors.T
+    if det == 0.0 or not np.isfinite(det):
+        return np.full_like(matrix, np.nan, dtype=float), det
+    return adjugate / det, det
+
+
+# ============================================================
+# ГЛАВНЫЙ АЛГОРИТМ § 5.2 (шаги 1–10)
+# ============================================================
+
+def discriminant_analysis(X1, X2, X0, feature_names, verbose=True):
+    names = list(feature_names)
+    n1, p = X1.shape
+    n2 = X2.shape[0]
+    m = X0.shape[0]
+    n = m + n1 + n2
+
+    if verbose:
+        print_title("ШАГ 1. Исходные данные (с. 204)")
+        print(f"Признаков p = {p}: {', '.join(ru(x) for x in names)}")
+        print(f"n_1 = {n1} (M1), n_2 = {n2} (M2), m = {m} (M0); n = {n}")
+
+    mean1 = X1.sum(axis=0) / n1
+    mean2 = X2.sum(axis=0) / n2
+    if verbose:
+        print_title("ШАГ 2. Средние значения — центроиды (с. 205)")
+        table = pd.DataFrame({"X̄(1) — M1": mean1, "X̄(2) — M2": mean2},
+                             index=[ru(x) for x in names])
+        print(table.to_string(float_format=lambda v: num(v)))
+
+    D1 = X1 - mean1
+    D2 = X2 - mean2
+    S1 = (D1.T @ D1) / n1
+    S2 = (D2.T @ D2) / n2
+    if verbose:
+        print_title("ШАГ 3. Ковариационные матрицы подмножеств (с. 206)")
+        print_matrix("S(1) — M1", S1, names, names)
+        print_matrix("S(2) — M2", S2, names, names)
+
+    S_pooled = (n1 * S1 + n2 * S2) / (n1 + n2 - 2)
+    if verbose:
+        print_title("ШАГ 4. Объединённая ковариационная матрица (с. 206)")
+        print(f"Ŝ = (n_1·S(1) + n_2·S(2)) / (n_1 + n_2 − 2) = ({n1}·S(1) + {n2}·S(2)) / {n1 + n2 - 2}")
+        print_matrix("Ŝ", S_pooled, names, names)
+
+    S_inv, det_S = inverse_by_adjugate(S_pooled)
+    scale = np.prod(np.diag(S_pooled))
+    if det_S == 0.0 or not np.isfinite(det_S) or abs(det_S) <= 1e-12 * abs(scale):
+        raise ValueError(
+            "Ŝ вырождена (|Ŝ| ≈ 0): признаки линейно зависимы или в одной из групп "
+            "какой-то признак постоянен. Уберите такой признак (например, Пол) "
+            "из списка и запустите снова."
+        )
+    if verbose:
+        print_title("ШАГ 5. Обратная матрица Ŝ⁻¹ = (1/|Ŝ|)·S̃ (с. 206)")
+        print(f"|Ŝ| = {det_S:.6e}")
+        print_matrix("Ŝ⁻¹", S_inv, names, names)
+        print(f"\nПроверка: max |Ŝ·Ŝ⁻¹ − E| = {np.abs(S_pooled @ S_inv - np.eye(p)).max():.1e}")
+
+    A = S_inv @ (mean1 - mean2)
+    if verbose:
+        print_title("ШАГ 6. Дискриминантные множители (с. 206)")
+        print_vector("A", A, names)
+        print(f"\nДискриминантная функция (5.1): F = {formula_text(A)}")
+
+    F1 = X1 @ A
+    F2 = X2 @ A
+    F_mean1 = F1.sum() / n1
+    F_mean2 = F2.sum() / n2
+    F_const = (F_mean1 + F_mean2) / 2
+
+    F0 = X0 @ A
+    m1_is_upper = F_mean1 > F_mean2
+
+    def assign(values):
+        diff = np.asarray(values) - F_const
+        return np.where(diff > 0, 1, 2) if m1_is_upper else np.where(diff < 0, 1, 2)
+
+    return {
+        "names": names, "n1": n1, "n2": n2, "m": m, "p": p,
+        "mean1": mean1, "mean2": mean2, "S1": S1, "S2": S2,
+        "S_pooled": S_pooled, "det_S": det_S, "S_inv": S_inv, "A": A,
+        "F1": F1, "F2": F2, "F0": F0,
+        "F_mean1": F_mean1, "F_mean2": F_mean2, "F_const": F_const,
+        "m1_is_upper": m1_is_upper,
+        "pred1": assign(F1), "pred2": assign(F2), "pred0": assign(F0),
+    }
+
+
+def print_function_values(result, labels1, labels2):
+    print_title("ШАГИ 7–9. Значения функции и константа дискриминации (с. 207)")
+    for title, labels, values in (("M1", labels1, result["F1"]), ("M2", labels2, result["F2"])):
+        print(f"\nПодмножество {title}:")
+        rows = list(zip(labels, values))
+        if len(rows) > MAX_PRINT_OBJECTS:
+            half = MAX_PRINT_OBJECTS // 2
+            shown = rows[:half] + [("…", None)] + rows[-half:]
+        else:
+            shown = rows
+        for label, value in shown:
+            print("  …" if value is None else f"  F({label}) = {num(value)}")
+    print(f"\nШАГ 8. F̄(1) = {num(result['F_mean1'])},  F̄(2) = {num(result['F_mean2'])}")
+    print(f"ШАГ 9. F̄ = (F̄(1) + F̄(2))/2 = {num(result['F_const'])}")
+    print(f"F̄(1) − F̄(2) = {num(result['F_mean1'] - result['F_mean2'])} "
+          "(квадрат расстояния Махаланобиса)")
+
+
+def print_m0_classification(result, labels0, true0):
+    print_title("ШАГ 10. Распределение объектов M0 (с. 207)")
+    if result["m1_is_upper"]:
+        print("F̄(1) > F̄(2): F − F̄ > 0 → M1, F − F̄ < 0 → M2.")
+    else:
+        print("F̄(1) < F̄(2): F − F̄ < 0 → M1, F − F̄ > 0 → M2.")
+    if result["m"] == 0:
+        print("\nВ M0 нет объектов.")
+        return
+    table = pd.DataFrame({
+        "Объект": labels0,
+        "F": result["F0"],
+        "F − F̄": result["F0"] - result["F_const"],
+        "Отнесён к": [f"M{g}" for g in result["pred0"]],
+    })
+    if true0 is not None:
+        table["Фактически"] = [f"M{g}" if g in (1, 2) else "?" for g in true0]
+        table["Верно?"] = ["да" if g == p else "НЕТ" for g, p in zip(true0, result["pred0"])]
+    if len(table) > MAX_PRINT_OBJECTS:
+        shown = table.index < 15
+        if "Верно?" in table:
+            shown |= table["Верно?"] == "НЕТ"
+        print(f"(объектов M0 {len(table)}: первые 15 и все ошибочные)")
+        table = table[shown]
+    print(table.to_string(index=False, formatters={"F": num, "F − F̄": num}))
+    counts = pd.Series(result["pred0"]).value_counts()
+    print(f"\nИтого: к M1 — {int(counts.get(1, 0))}, к M2 — {int(counts.get(2, 0))}.")
+
+
+def print_quality(result, true0):
+    print_title("ШАГ 11. Дискриминантная матрица (с. 208)")
+    true_train = np.r_[np.ones(result["n1"], int), np.full(result["n2"], 2)]
+    pred_train = np.r_[result["pred1"], result["pred2"]]
+    matrix = pd.crosstab(pd.Series(true_train, name="Фактически"),
+                         pd.Series(pred_train, name="По функции"))
+    matrix = matrix.reindex(index=[1, 2], columns=[1, 2], fill_value=0)
+    matrix.index = ["M1", "M2"]
+    matrix.columns = ["→ M1", "→ M2"]
+    print("\nОбучающие подмножества:")
+    print(matrix.to_string())
+    correct = int((true_train == pred_train).sum())
+    print(f"Верно: {correct} из {len(true_train)} ({100 * correct / len(true_train):.1f} %)")
+
+    if true0 is not None and result["m"] > 0:
+        known = np.isin(true0, (1, 2))
+        if known.any():
+            total = int(known.sum())
+            ok = int((true0[known] == result["pred0"][known]).sum())
+            print(f"\nM0 (факт известен): верно {ok} из {total} ({100 * ok / total:.1f} %)")
+
+
+# ============================================================
+# КРИТЕРИИ КАЧЕСТВА § 5.1.4 и § 5.3
+# ============================================================
+
+def quality_criteria(result, X1, X2):
+    n1, n2, p = result["n1"], result["n2"], result["p"]
+    n, q = n1 + n2, 2
+    F_all = np.r_[result["F1"], result["F2"]]
+    F_mean_all = F_all.mean()
+
+    ss_u = n1 * (result["F_mean1"] - F_mean_all) ** 2 + n2 * (result["F_mean2"] - F_mean_all) ** 2
+    ss_e = ((result["F1"] - result["F_mean1"]) ** 2).sum() + ((result["F2"] - result["F_mean2"]) ** 2).sum()
+    ss_x = ((F_all - F_mean_all) ** 2).sum()
+    eta2 = ss_u / ss_x
+    lam = ss_u / ss_e
+    eta = np.sqrt(lam / (1 + lam))
+    fisher = lam * (n - q) / (q - 1)
+    wilks = 1 / (1 + lam)
+    chi_sq = -(n - 1 - (p + q) / 2) * np.log(wilks)
+    dof = p * (q - 1)
+    p_value = float(chi2.sf(chi_sq, dof))
+
+    S = result["S_pooled"]
+    A = result["A"]
+    c = A / np.sqrt(A @ S @ A)
+    X_train = np.vstack([X1, X2])
+    grand_mean = X_train.mean(axis=0)
+    c0 = -c @ grand_mean
+    std_coef = c * np.sqrt(np.diag(S))
+    centroid1 = c @ (result["mean1"] - grand_mean)
+    centroid2 = c @ (result["mean2"] - grand_mean)
+    structure = (S @ c) / np.sqrt(np.diag(S))
+    loadings = np.array([np.corrcoef(X_train[:, j], F_all)[0, 1] if X_train[:, j].std() > 0 else 0.0
+                         for j in range(p)])
+
+    return {
+        "ss_u": ss_u, "ss_e": ss_e, "ss_x": ss_x, "eta2": eta2, "lambda": lam, "eta": eta,
+        "fisher": fisher, "wilks": wilks, "chi2": chi_sq, "dof": dof, "p_value": p_value,
+        "canonical": c, "canonical_const": c0, "standardized": std_coef,
+        "centroid1": centroid1, "centroid2": centroid2,
+        "structure": structure, "loadings": loadings,
+    }
+
+
+def print_criteria(criteria, names):
+    print_title("Критерии качества (§ 5.1.4 с. 201–203; § 5.3 с. 209–210)")
+    print(f"SS_x = SS_u + SS_e: {num(criteria['ss_x'], 4)} = "
+          f"{num(criteria['ss_u'], 4)} + {num(criteria['ss_e'], 4)}")
+    print(f"η² = SS_u/SS_x = {num(criteria['eta2'], 4)}")
+    print(f"λ = SS_u/SS_e = {num(criteria['lambda'], 4)}")
+    print(f"η = √(λ/(1+λ)) = {num(criteria['eta'], 4)}")
+    print(f"F = λ·(n−q)/(q−1) = {num(criteria['fisher'], 4)}")
+    print(f"Λ Уилкса = 1/(1+λ) = {num(criteria['wilks'], 4)}")
+    print(f"χ² = −(n−1−(p+q)/2)·lnΛ = {num(criteria['chi2'], 4)}, ν = {criteria['dof']}, "
+          f"Знч. = {criteria['p_value']:.4f}")
+    if criteria["p_value"] < 0.05:
+        print("Знч. < 0,05 — функция значима.")
+    else:
+        print("Знч. ≥ 0,05 — функция незначима.")
+
+    print_title("Вклад признаков (с. 207–208; табл. SPSS 5.10–5.13)")
+    table = pd.DataFrame({
+        "Канонич. коэф.": criteria["canonical"],
+        "Стандартиз. коэф.": criteria["standardized"],
+        "Структурная матрица": criteria["structure"],
+        "Нагрузка r(x,F)": criteria["loadings"],
+    }, index=[ru(x) for x in names])
+    print(table.to_string(float_format=lambda v: num(v, 4)))
+    print(f"\nКаноническая функция: D(X) = {formula_text(criteria['canonical'], criteria['canonical_const'], 4)}")
+    print(f"Функция в центроидах: M1 = {num(criteria['centroid1'], 4)}, M2 = {num(criteria['centroid2'], 4)}")
+    order = np.argsort(-np.abs(criteria["standardized"]))
+    print("Признаки по силе влияния: " + ", ".join(ru(names[j]) for j in order))
+
+
+# ============================================================
+# СРАВНЕНИЕ С sklearn
+# ============================================================
+
+def compare_with_library(X1, X2, X0, result):
+    print_title("Сравнение с sklearn (LinearDiscriminantAnalysis)")
+    X_train = np.vstack([X1, X2])
+    y_train = np.r_[np.ones(len(X1), int), np.full(len(X2), 2)]
+    lda = LinearDiscriminantAnalysis(solver="svd", priors=[0.5, 0.5]).fit(X_train, y_train)
+    w = lda.coef_[0]
+    cos = float(np.dot(-w, result["A"]) / (np.linalg.norm(w) * np.linalg.norm(result["A"])))
+    X_all = np.vstack([X_train, X0]) if len(X0) else X_train
+    manual = np.r_[result["F1"], result["F2"], result["F0"]] - result["F_const"]
+    library = lda.decision_function(X_all)
+    ratio = library / manual
+    pred_manual = np.r_[result["pred1"], result["pred2"], result["pred0"]]
+    pred_library = lda.predict(X_all)
+    same = int((pred_manual == pred_library).sum())
+    print(f"cos(A, −w_sklearn) = {cos:.6f} (1 — совпадают)")
+    print(f"decision_function = k·(F−F̄), k = {ratio.mean():.6f}, разброс {np.ptp(ratio):.1e}")
+    print(f"Совпало отнесение: {same} из {len(pred_manual)}")
+    if same == len(pred_manual) and abs(cos - 1) < 1e-9:
+        print("Итог: ручная реализация полностью совпала с библиотечной.")
+    return manual, library, pred_library
+
+
+# ============================================================
+# ГРАФИКИ
+# ============================================================
+
+def group_oval(ax, xs, ys, color):
+    if len(xs) == 0:
+        return
+    cx, cy = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2
+    width = (xs.max() - xs.min()) + 1.6
+    span = ys.max() - ys.min()
+    height = span * 1.35 + 0.08 * max(span, abs(cy), 1.0)
+    ax.add_patch(Ellipse((cx, cy), width, height, fill=False, edgecolor=color,
+                         linestyle="--", linewidth=1.2, alpha=0.8, zorder=1))
+
+
+def plot_book_figure(result, labels, true0, title):
+    n1, n2, m = result["n1"], result["n2"], result["m"]
+    y1 = result["F1"] - result["F_const"]
+    y2 = result["F2"] - result["F_const"]
+    y0 = result["F0"] - result["F_const"]
+    x1 = np.arange(1, n1 + 1)
+    x2 = np.arange(n1 + 1, n1 + n2 + 1)
+    x0 = np.arange(n1 + n2 + 1, n1 + n2 + m + 1)
+
+    fig, ax = plt.subplots(figsize=(11, 6.5))
+    ax.axhline(0, color="black", linewidth=1.2, label=f"F̄ = {num(result['F_const'], 3)}")
+    ax.scatter(x1, y1, marker="D", s=36, color=COLOR_M1, edgecolors="white", linewidths=0.5, zorder=3, label="M1 (обуч.)")
+    ax.scatter(x2, y2, marker="D", s=36, color=COLOR_M2, edgecolors="white", linewidths=0.5, zorder=3, label="M2 (обуч.)")
+    for group in (1, 2):
+        mask = result["pred0"] == group
+        if mask.any():
+            ax.scatter(x0[mask], y0[mask], marker="o", s=60,
+                       color=COLOR_M1 if group == 1 else COLOR_M2,
+                       edgecolors="black", linewidths=0.8, zorder=4, label=f"M0 → M{group}")
+    if true0 is not None and m:
+        wrong = np.isin(true0, (1, 2)) & (true0 != result["pred0"])
+        if wrong.any():
+            ax.scatter(x0[wrong], y0[wrong], marker="x", s=110, color=COLOR_ERROR,
+                       linewidths=2, zorder=5, label="M0: неверно")
+    for xs, value, color, name in ((x1, result["F_mean1"], COLOR_M1, "M1"),
+                                    (x2, result["F_mean2"], COLOR_M2, "M2")):
+        cx, cy = xs.mean(), value - result["F_const"]
+        ax.scatter([cx], [cy], marker="*", s=380, color=color, edgecolors="black",
+                   linewidths=1.0, zorder=6, label=f"Центроид {name}: {num(cy, 2)}")
+    group_oval(ax, x1, y1, COLOR_M1)
+    group_oval(ax, x2, y2, COLOR_M2)
+    group_oval(ax, x0, y0, COLOR_M0)
+    upper, lower = ("M1", "M2") if result["m1_is_upper"] else ("M2", "M1")
+    ax.text(0.995, 0.98, f"территория {upper}", transform=ax.transAxes, ha="right", va="top", fontsize=9, color="#555555")
+    ax.text(0.995, 0.02, f"территория {lower}", transform=ax.transAxes, ha="right", va="bottom", fontsize=9, color="#555555")
+    ax.set_xlabel("Порядковый номер (M1, затем M2, затем M0)")
+    ax.set_ylabel("F_i − F̄")
+    ax.set_title(f"{title}\nРаспределение объектов (как рис. 5.4 книги)")
+    ax.grid(True, alpha=0.25)
+    ax.legend(fontsize=8.5, loc="center left", bbox_to_anchor=(1.01, 0.5))
+    fig.tight_layout()
+    return fig
+
+
+def plot_histograms(result, title):
+    F1, F2, F0 = result["F1"], result["F2"], result["F0"]
+    all_values = np.r_[F1, F2, F0]
+    bins = np.linspace(all_values.min(), all_values.max(), min(30, max(8, len(all_values) // 6)) + 1)
+    fig, axes = plt.subplots(2, 1, figsize=(10, 6.5), sharex=True)
+    for ax, values, color, name in ((axes[0], F1, COLOR_M1, "M1"), (axes[1], F2, COLOR_M2, "M2")):
+        ax.hist(values, bins=bins, color=color, alpha=0.85, edgecolor="white")
+        ax.axvline(result["F_const"], color="black", linewidth=1.3, label=f"F̄ = {num(result['F_const'], 3)}")
+        ax.axvline(values.mean(), color=color, linewidth=1.2, linestyle="--", label=f"F̄({name[-1]}) = {num(values.mean(), 3)}")
+        if len(F0):
+            ax.plot(F0, np.zeros_like(F0), "|", color="black", markersize=14, markeredgewidth=1.5, label="M0")
+        ax.set_ylabel(f"{name}: число объектов")
+        ax.grid(True, alpha=0.25)
+        ax.legend(fontsize=8.5, loc="upper right")
+    axes[1].set_xlabel("Значение F")
+    axes[0].set_title(f"{title}\nГистограммы F (с. 201)")
+    fig.tight_layout()
+    return fig
+
+
+def plot_library_comparison(manual, library, title):
+    fig, ax = plt.subplots(figsize=(7.5, 6))
+    ax.scatter(manual, library, s=28, color=COLOR_M1, edgecolors="white", linewidths=0.4, zorder=3)
+    k = np.sum(manual * library) / np.sum(manual ** 2)
+    xs = np.linspace(manual.min(), manual.max(), 2)
+    ax.plot(xs, k * xs, color=COLOR_M2, linewidth=1.2, label=f"y = {k:.4f}·x")
+    ax.axhline(0, color="#999999", linewidth=0.8)
+    ax.axvline(0, color="#999999", linewidth=0.8)
+    ax.set_xlabel("Ручная: F_i − F̄")
+    ax.set_ylabel("sklearn: decision_function")
+    ax.set_title(f"{title}\nСравнение с библиотекой")
+    ax.grid(True, alpha=0.25)
+    ax.legend(fontsize=9)
+    fig.tight_layout()
+    return fig
+
+
+def set_window_title(fig, text):
+    try:
+        fig.canvas.manager.set_window_title(text)
+    except Exception:
+        pass
+
+
+# ============================================================
+# АДАПТАЦИЯ Heart Prediction Quantum Dataset.csv
+# ============================================================
+
+def prepare_heart_dataset(df):
+    if "HeartDisease" not in df.columns:
+        raise ValueError("В файле нет столбца 'HeartDisease' — это не Heart Prediction датасет.")
+
+    print_title("Адаптация Heart Prediction Quantum Dataset.csv")
+    target = df["HeartDisease"].astype(int).to_numpy()
+    n_pos = int((target == 1).sum())
+    n_neg = int((target == 0).sum())
+    print(f"Всего объектов: {len(df)}")
+    print(f"{ru('HeartDisease')} = 1 (M1 — есть болезнь): {n_pos}")
+    print(f"{ru('HeartDisease')} = 0 (M2 — нет болезни):   {n_neg}")
+
+    raw = input("Доля ОБУЧАЮЩЕЙ выборки, % (остальное — M0) [Enter = 80]: ").strip() or "80"
+    try:
+        share = float(raw.replace(",", "."))
+    except ValueError:
+        share = 80.0
+    share = min(max(share, 50.0), 99.0)
+
+    rng = np.random.default_rng(1)
+    test = np.zeros(len(df), dtype=bool)
+    for code in (1, 0):
+        rows = np.where(target == code)[0]
+        n_test = int(round(len(rows) * (100 - share) / 100))
+        test[rng.permutation(rows)[:n_test]] = True
+
+    group = np.zeros(len(df), dtype=int)
+    group[(target == 1) & ~test] = 1
+    group[(target == 0) & ~test] = 2
+    factual = np.where(target == 1, 1, 2)
+
+    df = df.copy()
+    df["Группа"] = group
+    df["Фактическая группа"] = factual
+    df.insert(0, "Название", [f"Объект {i + 1}" for i in range(len(df))])
+
+    print(f"Обучающая выборка: {(group > 0).sum()} об. "
+          f"(M1 = {(group == 1).sum()}, M2 = {(group == 2).sum()});  "
+          f"M0 (hold-out) = {(group == 0).sum()} об.")
+    return df
+
+
+# ============================================================
+# АВТООПРЕДЕЛЕНИЕ СХЕМЫ ДАТАСЕТА
+# ============================================================
+
+def detect_schema(df):
+    cols = [str(c) for c in df.columns]
+    group_column = next((c for c in cols if c.lower() == "группа"), None)
+    true_column = next((c for c in cols if "фактическ" in c.lower()), None)
+    label_column = next((c for c in cols if c in ("Предприятие", "Название", "city_name")), None)
+    if label_column is None:
+        label_column = next((c for c in cols if not pd.api.types.is_numeric_dtype(df[c])
+                             and c not in (group_column, true_column)), None)
+    return group_column, true_column, label_column
+
+
+def choose_groups_by_code(df, group_column, true_column):
+    codes = np.array([code_text(v) for v in df[group_column]])
+    values = pd.Series(codes).value_counts()
+    print_title(f"Столбец группы «{ru(group_column)}»")
+    for value, count in values.items():
+        print(f"  «{value or 'пусто'}»: {count} об.")
+
+    candidates = [v for v in values.index if v not in M0_CODES]
+    code1 = input(f"Код группы M1 [Enter = {'1' if '1' in candidates else candidates[0] if candidates else ''}]: ").strip() \
+        or ("1" if "1" in candidates else candidates[0] if candidates else "")
+    rest = [v for v in candidates if v != code1]
+    code2 = input(f"Код группы M2 [Enter = {'2' if '2' in rest else rest[0] if rest else ''}]: ").strip() \
+        or ("2" if "2" in rest else rest[0] if rest else "")
+    if not code1 or not code2 or code1 == code2:
+        raise ValueError("Нужны два разных кода M1 и M2.")
+
+    mask1 = codes == code1
+    mask2 = codes == code2
+    mask0 = ~(mask1 | mask2)
+
+    true0 = None
+    if true_column:
+        true_codes = np.array([code_text(v) for v in df[true_column]])
+        true0 = np.array([1 if c == code1 else 2 if c == code2 else 0 for c in true_codes[mask0]])
+        print(f"Фактические группы M0 известны (столбец «{ru(true_column)}») — "
+              "используются только для проверки в конце.")
+    return mask1, mask2, mask0, code1, code2, true0
+
+
+COUNTRY_TRANSLATIONS = {
+    "Europe": "Европа",
+    "Asia": "Азия",
+    "North America": "Северная Америка",
+    "South America": "Южная Америка",
+    "Africa": "Африка",
+    "Oceania": "Океания",
+}
+
+
+def translate_country(name):
+    return COUNTRY_TRANSLATIONS.get(name, name)
+
+
+def choose_groups_by_country(df):
+    print_title("Столбец 'Группа' не найден — группы по country")
+    values = df["country"].value_counts()
+    countries = list(values.index)
+    print("Страны (континенты):")
+    for i, (name, count) in enumerate(values.items(), start=1):
+        print(f"  {i}: {translate_country(name)} ({name}) — {count} об.")
+
+    default1 = countries.index("Europe") + 1 if "Europe" in countries else 1
+    idx1 = choose_from_list("Номер страны для M1", countries, default1)
+    country1 = countries[idx1 - 1]
+
+    rest = [c for c in countries if c != country1]
+    default2 = rest.index("Asia") + 1 if "Asia" in rest else 1
+    print("\nСтрана для M2:")
+    for i, name in enumerate(rest, start=1):
+        print(f"  {i}: {translate_country(name)} ({name})")
+    idx2 = choose_from_list(f"Номер страны для M2 (кроме {translate_country(country1)})", rest, default2)
+    country2 = rest[idx2 - 1]
+
+    print(f"\nM1 = {translate_country(country1)}, M2 = {translate_country(country2)}.")
+    print("M0:")
+    print("  0: взять третью страну")
+    print("  1: hold-out 20% из M1∪M2 (seed=1) — есть истинные метки для проверки")
+    raw0 = input("Выбор [Enter = 1]: ").strip() or "1"
+
+    mask1_all = (df["country"] == country1).to_numpy()
+    mask2_all = (df["country"] == country2).to_numpy()
+
+    if raw0 == "0":
+        rest2 = [c for c in countries if c not in (country1, country2)]
+        print("Третья страна для M0:")
+        for i, name in enumerate(rest2, start=1):
+            print(f"  {i}: {translate_country(name)} ({name})")
+        idx3 = choose_from_list("Номер страны для M0", rest2, 1)
+        country0 = rest2[idx3 - 1]
+        mask0 = (df["country"] == country0).to_numpy()
+        print(f"M0 = {translate_country(country0)}: {mask0.sum()} об.")
+        return mask1_all, mask2_all, mask0, None, country1, country2
+
+    rng = np.random.default_rng(1)
+    both = np.where(mask1_all | mask2_all)[0]
+    n_test = int(round(len(both) * 0.2))
+    test = np.zeros(len(df), dtype=bool)
+    test[rng.permutation(both)[:n_test]] = True
+    mask1 = mask1_all & ~test
+    mask2 = mask2_all & ~test
+    true0 = np.where(test & mask1_all, 1, np.where(test & mask2_all, 2, 0))
+    print(f"Hold-out M0 = {n_test} об.; обучающих: M1 = {mask1.sum()}, M2 = {mask2.sum()}.")
+    return mask1, mask2, test, true0[test], country1, country2
+
+
+# ============================================================
+# СЦЕНАРИЙ ДЛЯ ОДНОГО ФАЙЛА
+# ============================================================
+
+def run_analysis(csv_path):
+    df = read_csv_robust(csv_path)
+    dataset_name = Path(csv_path).stem
+    print(f"\nЗагружено: {len(df)} строк, {len(df.columns)} столбцов.")
+
+    # --- адаптеры ---
+    if "HeartDisease" in df.columns:
+        df = prepare_heart_dataset(df)
+    elif "city_name" in df.columns and "country" in df.columns and "Группа" not in df.columns:
+        print_title("Адаптация city_lifestyle_dataset.csv")
+        countries = list(df["country"].value_counts().index)
+        print("Страны (континенты):")
+        for i, name in enumerate(countries, start=1):
+            print(f"  {i}: {translate_country(name)} ({name}) — {(df['country'] == name).sum()} об.")
+        default1 = countries.index("Europe") + 1 if "Europe" in countries else 1
+        idx1 = choose_from_list("Номер страны для M1", countries, default1)
+        c1 = countries[idx1 - 1]
+        rest = [c for c in countries if c != c1]
+        default2 = rest.index("Asia") + 1 if "Asia" in rest else 1
+        print("\nСтрана для M2:")
+        for i, name in enumerate(rest, start=1):
+            print(f"  {i}: {translate_country(name)} ({name})")
+        idx2 = choose_from_list(f"Номер страны для M2 (кроме {translate_country(c1)})", rest, default2)
+        c2 = rest[idx2 - 1]
+        raw = input("Доля ОБУЧАЮЩЕЙ выборки, % [Enter = 80]: ").strip() or "80"
+        try:
+            share = float(raw.replace(",", "."))
+        except ValueError:
+            share = 80.0
+        share = min(max(share, 50.0), 99.0)
+        rng = np.random.default_rng(1)
+        m1_all = (df["country"] == c1).to_numpy()
+        m2_all = (df["country"] == c2).to_numpy()
+        both = np.where(m1_all | m2_all)[0]
+        n_test = int(round(len(both) * (100 - share) / 100))
+        test = np.zeros(len(df), dtype=bool)
+        test[rng.permutation(both)[:n_test]] = True
+        group = np.zeros(len(df), dtype=int)
+        group[m1_all & ~test] = 1
+        group[m2_all & ~test] = 2
+        factual = np.where(m1_all, 1, np.where(m2_all, 2, 0))
+        df = df.copy()
+        df["Группа"] = group
+        df["Фактическая группа"] = factual
+        df = df.rename(columns={"city_name": "Название"})
+
+    group_column, true_column, label_column = detect_schema(df)
+    print(f"Схема: группа = «{ru(group_column) if group_column else 'country'}», "
+          f"факт = «{ru(true_column) if true_column else '—'}», "
+          f"метки = «{ru(label_column) if label_column else '—'}».")
+
+    if group_column:
+        mask1, mask2, mask0, code1, code2, true0 = choose_groups_by_code(df, group_column, true_column)
+        group_desc = f"M1 — код «{code1}», M2 — код «{code2}»"
+    elif "country" in df.columns:
+        mask1, mask2, mask0, true0, c1, c2 = choose_groups_by_country(df)
+        group_desc = f"M1 = {translate_country(c1)}, M2 = {translate_country(c2)}"
+    else:
+        raise ValueError("Нет ни столбца «Группа», ни столбца «country».")
+
+    print(f"\n{group_desc}; M1: {mask1.sum()} об., M2: {mask2.sum()} об., M0: {mask0.sum()} об.")
+    if mask1.sum() < 2 or mask2.sum() < 2:
+        raise ValueError("В каждой обучающей группе нужно минимум 2 объекта.")
+
+    numeric = [c for c in df.columns
+               if pd.api.types.is_numeric_dtype(df[c])
+               and c not in (group_column, true_column)
+               and "№" not in str(c)]
+    if not numeric:
+        raise ValueError("В файле нет числовых признаков.")
+    print("\nЧисловые признаки (дискриминантные переменные):")
+    for i, c in enumerate(numeric, start=1):
+        print(f"  {i}: {ru(c)} ({c})")
+    default = ",".join(str(i) for i in range(1, len(numeric) + 1))
+    raw = input(f"\nНомера признаков через запятую [Enter = все {len(numeric)}]: ").strip() or default
+    try:
+        indices = [int(x.strip()) for x in raw.split(",") if x.strip()]
+    except ValueError:
+        raise ValueError("Нужно вводить номера через запятую.")
+    if any(i < 1 or i > len(numeric) for i in indices):
+        raise ValueError("Номер признака вне диапазона.")
+    features = [numeric[i - 1] for i in indices]
+
+    if df.loc[mask1 | mask2 | mask0, features].isna().any().any():
+        raise ValueError("В признаках есть пропуски.")
+
+    X = df[features].to_numpy(dtype=float)
+    X1, X2, X0 = X[mask1], X[mask2], X[mask0]
+
+    # --- метки заранее (нужны для печати матриц) ---
+    if label_column:
+        labels = df[label_column].astype(str).to_numpy()
+    else:
+        labels = np.array([f"№{i + 1}" for i in range(len(df))])
+
+    # --- печать исходных матриц X(1), X(2), X(0) ---
+    print_title("ИСХОДНЫЕ ДАННЫЕ ДЛЯ МАТРИЦ: X(1), X(2), X(0)")
+    print_input_matrix("X(1) — M1", X1, labels[mask1], features)
+    print_input_matrix("X(2) — M2", X2, labels[mask2], features)
+    print_input_matrix("X(0) — M0", X0, labels[mask0], features)
+
+    # --- защита от вырожденной Ŝ ---
+    keep = []
+    for j, name in enumerate(features):
+        if X1[:, j].std() > 0 and X2[:, j].std() > 0:
+            keep.append(j)
+    if len(keep) < len(features):
+        removed = [ru(features[j]) for j in range(len(features)) if j not in keep]
+        print(f"\nВНИМАНИЕ: признаки с нулевой дисперсией в одной из групп удалены: {removed}")
+        features = [features[j] for j in keep]
+        X1, X2, X0 = X1[:, keep], X2[:, keep], X0[:, keep]
+    if len(features) == 0:
+        raise ValueError("Все признаки имеют нулевую дисперсию в одной из групп.")
+
+    if len(features) > mask1.sum() + mask2.sum() - 2:
+        raise ValueError("Признаков больше, чем n1+n2−2: Ŝ вырождена.")
+
+    labels1, labels2, labels0 = labels[mask1], labels[mask2], labels[mask0]
+
+    result = discriminant_analysis(X1, X2, X0, features)
+    print_function_values(result, labels1, labels2)
+    print_m0_classification(result, labels0, true0)
+
+    print_quality(result, true0)
+    criteria = quality_criteria(result, X1, X2)
+    print_criteria(criteria, features)
+
+    comparison = None
+    if ask_yes_no("\nСравнить с sklearn (LinearDiscriminantAnalysis)?", default=True):
+        comparison = compare_with_library(X1, X2, X0, result)
+
+    figures = [
+        (plot_book_figure(result, labels, true0, f"Дискриминантный анализ: {dataset_name}"), "Рис. 5.4: F − F̄"),
+        (plot_histograms(result, f"Дискриминантный анализ: {dataset_name}"), "Гистограммы F"),
+    ]
+    if comparison is not None:
+        figures.append((plot_library_comparison(comparison[0], comparison[1], dataset_name), "Сравнение с sklearn"))
+    for fig, window_title in figures:
+        set_window_title(fig, window_title)
+
+    print(f"\nОткрыто окон: {len(figures)}. Закройте все окна, чтобы вернуться в меню.")
+    plt.show()
+    plt.close("all")
+
+
+# ============================================================
+# МЕНЮ ВЫБОРА ДАТАСЕТА
+# ============================================================
+
+DATASETS = {
+    "1": ("example_5_1.csv", "Пример 5.1 книги: предприятия, группы 1/2/0"),
+    "2": ("regions_task_5_1.csv", "Задача 5.1: регионы ЦФО, группы 1/2/0 + факт"),
+    "3": ("city_lifestyle_dataset.csv", "Города мира: группы по стране"),
+    "4": ("Heart Prediction Quantum Dataset.csv", "Heart Prediction: 2 класса, 500 объектов, hold-out → M0"),
+}
+
+
+def choose_dataset():
+    print("\n" + "=" * 60)
+    print("ВЫБОР ДАТАСЕТА")
+    print("=" * 60)
+    for key, (fname, desc) in DATASETS.items():
+        exists = "✓" if (PROGRAM_DIR / fname).exists() else "✗ (нет файла)"
+        print(f"  {key}: {fname:<38} {exists}  — {desc}")
+    print("  0: ввести путь к другому CSV")
+    print("  q: выход")
+
+    while True:
+        raw = input("\nНомер датасета [Enter = 1]: ").strip().lower() or "1"
+        if raw in ("q", "й", "exit", "выход"):
+            return None
+        if raw == "0":
+            path = input("Введите путь к CSV: ").strip().strip('"').strip("'")
+            return Path(path)
+        if raw in DATASETS:
+            fname = DATASETS[raw][0]
+            path = PROGRAM_DIR / fname
+            if not path.exists():
+                print(f"Файл {fname} не найден в {PROGRAM_DIR}. Положите его рядом со скриптом.")
+                continue
+            return path
+        print("Введите 1, 2, 3, 4, 0 или q.")
+
+
+# ============================================================
+# ГЛАВНАЯ ФУНКЦИЯ
+# ============================================================
+
+def main():
+    print("=" * 60)
+    print("Дискриминантный анализ (гл. 5 Орловой)")
+    print("=" * 60)
+
+    while True:
+        csv_path = choose_dataset()
+        if csv_path is None:
+            print("Программа завершена.")
+            return
+        try:
+            run_analysis(csv_path)
+        except (ValueError, FileNotFoundError) as exc:
+            print(f"\nОшибка: {exc}")
+            print("Выберите другой датасет или признаки.")
+        print("\n" + "=" * 60)
+        if not ask_yes_no("Запустить анализ ещё раз?", default=True):
+            print("Программа завершена.")
+            return
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        print("\nПрограмма завершена.")

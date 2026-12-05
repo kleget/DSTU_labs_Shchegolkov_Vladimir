@@ -2,6 +2,15 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "C++: active file (macOS, LLDB)",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/out/cpp/${relativeFileDirname}/${fileBasenameNoExtension}/${fileBasenameNoExtension}",
+      "cwd": "${fileDirname}",
+      "terminal": "integrated",
+      "preLaunchTask": "C++: build active file"
+    },
+    {
       "name": "C++: active file (MSVC)",
       "type": "cppvsdbg",
       "request": "launch",
@@ -10,7 +19,7 @@
       "cwd": "${fileDirname}",
       "console": "integratedTerminal",
       "stopAtEntry": false,
-      "preLaunchTask": "C/C++: cl.exe build active file"
+      "preLaunchTask": "C++: build active file"
     },
     {
       "name": "C++: all .cpp in active folder (MSVC)",
