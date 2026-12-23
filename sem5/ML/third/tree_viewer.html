@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Деревья решений</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #17273a; }
+    body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
+    header { background: #f0f5f8; padding: 10px 14px; border-bottom: 1px solid #bdc9d4; }
+    .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+    button, select { font: inherit; background: white; color: inherit; border: 1px solid #8698aa;
+      border-radius: 6px; padding: 6px 10px; }
+    button { cursor: pointer; }
+    button:hover { background: #e4edf5; }
+    button:focus-visible, select:focus-visible, #viewport:focus-visible { outline: 2px solid #276698; }
+    output { font-variant-numeric: tabular-nums; min-width: 4.5ch; text-align: center; }
+    p { margin: 7px 0 0; font-size: .85rem; color: #40566d; }
+    #viewport { flex: 1; min-height: 0; overflow: auto; cursor: grab; background: #e6edf2;
+      overscroll-behavior: contain; }
+    #viewport.dragging { cursor: grabbing; }
+    #canvas { display: grid; place-items: center; width: max-content; min-width: 100%; min-height: 100%; user-select: none; }
+    #canvas svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="controls">
+      <label for="tree">Дерево</label>
+      <select id="tree"><!-- tree options --></select>
+      <label for="view">Вид</label>
+      <select id="view"><!-- view options --></select>
+      <button id="minus" type="button" aria-label="Уменьшить">−</button>
+      <output id="zoom" aria-live="polite"></output>
+      <button id="plus" type="button" aria-label="Приблизить">+</button>
+      <button id="actual" type="button">100%</button>
+      <button id="fit" type="button">Уместить в окно</button>
+    </div>
+    <p>Прокручивайте или перетаскивайте дерево. Кнопки + и − меняют масштаб. ⌘/Ctrl с прокруткой приближает под указателем.</p>
+  </header>
+  <main id="viewport" tabindex="0" aria-label="Дерево решений с прокруткой">
+    <div id="canvas"><div id="drawing"></div></div>
+  </main>
+  <!-- tree diagrams -->
+  <script>
+    const selector = document.querySelector("#tree");
+    const view = document.querySelector("#view");
+    const viewport = document.querySelector("#viewport");
+    const drawing = document.querySelector("#drawing");
+    const output = document.querySelector("#zoom");
+    if (view.options.length === 1) {
+      view.hidden = true;
+      view.labels[0].hidden = true;
+    }
+    let width, height, zoom, drag;
+
+    function setSize(scale) {
+      zoom = scale;
+      drawing.style.width = `${width * zoom}px`;
+      drawing.style.height = `${height * zoom}px`;
+      output.textContent = `${Math.round(zoom * 100)}%`;
+    }
+
+    function zoomAt(scale, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
+      const bounds = viewport.getBoundingClientRect();
+      let rect = drawing.getBoundingClientRect();
+      const positionX = (bounds.left + x - rect.left) / zoom;
+      const positionY = (bounds.top + y - rect.top) / zoom;
+      setSize(Math.max(0.01, Math.min(4, scale)));
+      rect = drawing.getBoundingClientRect();
+      viewport.scrollLeft += rect.left + positionX * zoom - bounds.left - x;
+      viewport.scrollTop += rect.top + positionY * zoom - bounds.top - y;
+    }
+
+    function showRoot() {
+      setSize(1);
+      const bounds = viewport.getBoundingClientRect();
+      const root = drawing.querySelector("#tree-root").getBoundingClientRect();
+      viewport.scrollLeft += root.left + root.width / 2 - bounds.left - viewport.clientWidth / 2;
+      viewport.scrollTop = 0;
+    }
+
+    function showTree() {
+      const template = document.getElementById(`tree-${selector.value}-${view.value}`);
+      width = Number(template.dataset.width);
+      height = Number(template.dataset.height);
+      drawing.replaceChildren(template.content.cloneNode(true));
+      showRoot();
+    }
+
+    selector.addEventListener("change", showTree);
+    view.addEventListener("change", showTree);
+    document.querySelector("#plus").addEventListener("click", () => zoomAt(zoom * 1.25));
+    document.querySelector("#minus").addEventListener("click", () => zoomAt(zoom / 1.25));
+    document.querySelector("#actual").addEventListener("click", showRoot);
+    document.querySelector("#fit").addEventListener("click", () => {
+      setSize(Math.min(viewport.clientWidth / width, viewport.clientHeight / height, 1));
+      viewport.scrollLeft = 0;
+      viewport.scrollTop = 0;
+    });
+    viewport.addEventListener("keydown", event => {
+      if (event.key === "+" || event.key === "=") zoomAt(zoom * 1.25);
+      else if (event.key === "-") zoomAt(zoom / 1.25);
+      else return;
+      event.preventDefault();
+    });
+    viewport.addEventListener("wheel", event => {
+      if (!(event.metaKey || event.ctrlKey)) return;
+      event.preventDefault();
+      const bounds = viewport.getBoundingClientRect();
+      const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
+      zoomAt(zoom * factor, event.clientX - bounds.left, event.clientY - bounds.top);
+    }, { passive: false });
+    drawing.addEventListener("pointerdown", event => {
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      drag = { x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
+      drawing.setPointerCapture(event.pointerId);
+      viewport.classList.add("dragging");
+    });
+    drawing.addEventListener("pointermove", event => {
+      if (!drag) return;
+      viewport.scrollLeft = drag.left + drag.x - event.clientX;
+      viewport.scrollTop = drag.top + drag.y - event.clientY;
+    });
+    drawing.addEventListener("lostpointercapture", () => {
+      drag = undefined;
+      viewport.classList.remove("dragging");
+    });
+    showTree();
+  </script>
+</body>
+</html>

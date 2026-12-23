@@ -1,0 +1,1042 @@
+import os
+import math
+from collections import Counter
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import networkx as nx
+
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.preprocessing import LabelEncoder
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix,
+    classification_report
+)
+
+
+# ============================================================
+# 1. УЧЕБНЫЙ ДАТАСЕТ ИЗ 14 ОБЪЕКТОВ
+# ============================================================
+
+def get_training_dataset():
+    data = [
+        [1, 'A', 70, 'Да', 'C1'],
+        [2, 'A', 90, 'Да', 'C2'],
+        [3, 'A', 85, 'Нет', 'C2'],
+        [4, 'A', 95, 'Нет', 'C2'],
+        [5, 'A', 70, 'Нет', 'C1'],
+        [6, 'B', 90, 'Да', 'C1'],
+        [7, 'B', 78, 'Нет', 'C1'],
+        [8, 'B', 65, 'Да', 'C1'],
+        [9, 'B', 75, 'Нет', 'C1'],
+        [10, 'C', 80, 'Да', 'C2'],
+        [11, 'C', 70, 'Да', 'C2'],
+        [12, 'C', 80, 'Нет', 'C1'],
+        [13, 'C', 80, 'Нет', 'C1'],
+        [14, 'C', 96, 'Нет', 'C1']
+    ]
+
+    columns = ['№', 'A1', 'A2', 'A3', 'Класс']
+    df = pd.DataFrame(data, columns=columns)
+
+    X = df.drop(columns=['№', 'Класс'])
+    y = df['Класс']
+
+    categorical_features = ['A1', 'A3']
+    numerical_features = ['A2']
+
+    return X, y, df, categorical_features, numerical_features, 'Класс'
+
+
+# ============================================================
+# 2. ЗАГРУЗКА СОБСТВЕННОГО ДАТАСЕТА STARS.CSV
+# ============================================================
+
+def get_stars_dataset():
+    file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stars.csv')
+
+    if not os.path.exists(file_path):
+        raise FileNotFoundError(
+            'Файл stars.csv не найден. Поместите его рядом с lab3.py.'
+        )
+
+    df = pd.read_csv(file_path)
+
+    target_column = 'Тип звезды'
+    id_column = 'Звезда'
+
+    if target_column not in df.columns:
+        raise ValueError(f'В датасете отсутствует столбец "{target_column}".')
+
+    # Удаляем строки с пропусками в используемых столбцах.
+    df = df.dropna().reset_index(drop=True)
+
+    # Столбец с названием звезды является идентификатором,
+    # поэтому он не используется как признак.
+    X = df.drop(columns=[id_column, target_column])
+    y = df[target_column].astype(str)
+
+    categorical_features = [
+        col for col in X.columns
+        if not pd.api.types.is_numeric_dtype(X[col])
+    ]
+
+    numerical_features = [
+        col for col in X.columns
+        if pd.api.types.is_numeric_dtype(X[col])
+    ]
+
+    print('\nИнформация о датасете:')
+    print(f'Количество объектов: {len(df)}')
+    print(f'Количество признаков: {X.shape[1]}')
+    print('Распределение классов:')
+    print(y.value_counts().to_string())
+    print('\nКатегориальные признаки:', categorical_features)
+    print('Числовые признаки:', numerical_features)
+
+    return X, y, df, categorical_features, numerical_features, target_column
+
+
+# ============================================================
+# 3. МАТЕМАТИЧЕСКАЯ ЧАСТЬ C4.5
+# ============================================================
+
+def calc_entropy(y):
+    """Вычисление энтропии множества классов."""
+    if len(y) == 0:
+        return 0.0
+
+    counts = Counter(y)
+    entropy = 0.0
+
+    for count in counts.values():
+        probability = count / len(y)
+        entropy -= probability * math.log2(probability)
+
+    return entropy
+
+
+def calc_split_info(subsets):
+    """Вычисление Split Information для разбиения."""
+    total = sum(len(subset) for subset in subsets)
+
+    if total == 0:
+        return 0.0
+
+    split_info = 0.0
+
+    for subset in subsets:
+        if len(subset) == 0:
+            continue
+
+        probability = len(subset) / total
+        split_info -= probability * math.log2(probability)
+
+    return split_info
+
+
+def calc_information_gain(y, subsets):
+    """Вычисление Information Gain."""
+    if len(y) == 0:
+        return 0.0
+
+    weighted_entropy = 0.0
+
+    for subset in subsets:
+        if len(subset) > 0:
+            weight = len(subset) / len(y)
+            weighted_entropy += weight * calc_entropy(subset)
+
+    return calc_entropy(y) - weighted_entropy
+
+
+def calc_gain_ratio(y, subsets):
+    """Вычисление Gain Ratio = Information Gain / Split Information."""
+    information_gain = calc_information_gain(y, subsets)
+    split_info = calc_split_info(subsets)
+
+    if split_info == 0:
+        return 0.0, information_gain, split_info
+
+    return information_gain / split_info, information_gain, split_info
+
+
+# ============================================================
+# 4. ПОИСК ЛУЧШЕГО РАЗБИЕНИЯ C4.5
+# ============================================================
+
+def find_best_split(X, y, categorical_features, numerical_features,
+                    depth=0, verbose=False):
+    """
+    Для каждого признака находит лучшее разбиение.
+    Для числового признака проверяются пороги между соседними
+    уникальными значениями.
+
+    В C4.5 сначала учитывается средний Information Gain,
+    затем среди подходящих разбиений выбирается максимальный Gain Ratio.
+    """
+
+    candidates = []
+
+    if verbose:
+        print(f'\n{"  " * depth}Поиск разбиения для {len(y)} объектов')
+        print(f'{"  " * depth}Энтропия до разбиения: {calc_entropy(y):.5f}')
+
+    # Категориальные признаки.
+    for feature in categorical_features:
+        if feature not in X.columns:
+            continue
+
+        values = sorted(X[feature].unique(), key=lambda value: str(value))
+        subsets = []
+
+        for value in values:
+            mask = X[feature] == value
+            subsets.append(y[mask])
+
+        gain_ratio, information_gain, split_info = calc_gain_ratio(y, subsets)
+
+        candidates.append({
+            'feature': feature,
+            'type': 'categorical',
+            'threshold': None,
+            'values': values,
+            'gain_ratio': gain_ratio,
+            'information_gain': information_gain,
+            'split_info': split_info
+        })
+
+        if verbose:
+            print(
+                f'{"  " * depth}{feature}: '
+                f'IG={information_gain:.5f}, '
+                f'SplitInfo={split_info:.5f}, '
+                f'GainRatio={gain_ratio:.5f}'
+            )
+
+    # Числовые признаки.
+    for feature in numerical_features:
+        if feature not in X.columns:
+            continue
+
+        unique_values = sorted(X[feature].unique())
+
+        if len(unique_values) < 2:
+            continue
+
+        best_numeric_candidate = None
+
+        # Если имеется m уникальных значений, проверяется m - 1 порогов.
+        for i in range(len(unique_values) - 1):
+            threshold = (unique_values[i] + unique_values[i + 1]) / 2
+
+            left_mask = X[feature] <= threshold
+            right_mask = X[feature] > threshold
+
+            subsets = [y[left_mask], y[right_mask]]
+
+            # Не рассматриваем разбиения, в которых одна ветвь пуста.
+            if len(subsets[0]) == 0 or len(subsets[1]) == 0:
+                continue
+
+            gain_ratio, information_gain, split_info = calc_gain_ratio(y, subsets)
+
+            candidate = {
+                'feature': feature,
+                'type': 'numerical',
+                'threshold': threshold,
+                'gain_ratio': gain_ratio,
+                'information_gain': information_gain,
+                'split_info': split_info
+            }
+
+            if (
+                best_numeric_candidate is None
+                or candidate['gain_ratio'] > best_numeric_candidate['gain_ratio']
+            ):
+                best_numeric_candidate = candidate
+
+        if best_numeric_candidate is not None:
+            candidates.append(best_numeric_candidate)
+
+            if verbose:
+                print(
+                    f'{"  " * depth}{feature} <= '
+                    f'{best_numeric_candidate["threshold"]:.5f}: '
+                    f'IG={best_numeric_candidate["information_gain"]:.5f}, '
+                    f'SplitInfo={best_numeric_candidate["split_info"]:.5f}, '
+                    f'GainRatio={best_numeric_candidate["gain_ratio"]:.5f}'
+                )
+
+    if not candidates:
+        return None
+
+    # Средний Information Gain среди лучших разбиений признаков.
+    average_gain = sum(
+        candidate['information_gain'] for candidate in candidates
+    ) / len(candidates)
+
+    # По правилу C4.5 отбрасываем разбиения с IG ниже среднего.
+    eligible_candidates = [
+        candidate for candidate in candidates
+        if candidate['information_gain'] >= average_gain
+    ]
+
+    if not eligible_candidates:
+        eligible_candidates = candidates
+
+    best = max(
+        eligible_candidates,
+        key=lambda candidate: candidate['gain_ratio']
+    )
+
+    if verbose:
+        print(f'{"  " * depth}Средний Information Gain: {average_gain:.5f}')
+        print(
+            f'{"  " * depth}Выбран признак: {best["feature"]}; '
+            f'Gain Ratio={best["gain_ratio"]:.5f}'
+        )
+
+    return best
+
+
+# ============================================================
+# 5. СТРУКТУРА УЗЛА ДЕРЕВА
+# ============================================================
+
+class TreeNode:
+    def __init__(self, feature=None, feature_type=None, threshold=None,
+                 value=None, samples=None, class_counts=None):
+        self.feature = feature
+        self.feature_type = feature_type
+        self.threshold = threshold
+        self.value = value
+
+        self.children = {}
+        self.left = None
+        self.right = None
+
+        self.samples = samples if samples is not None else 0
+        self.class_counts = class_counts if class_counts is not None else {}
+
+
+# ============================================================
+# 6. РЕКУРСИВНОЕ ПОСТРОЕНИЕ ДЕРЕВА C4.5
+# ============================================================
+
+def build_tree(X, y, categorical_features, numerical_features,
+               depth=0, max_depth=10, min_samples_leaf=2, verbose=False):
+
+    class_counts = Counter(y)
+    majority_class = class_counts.most_common(1)[0][0]
+
+    # Условие 1: все объекты принадлежат одному классу.
+    if len(class_counts) == 1:
+        return TreeNode(
+            value=majority_class,
+            samples=len(y),
+            class_counts=dict(class_counts)
+        )
+
+    # Условие 2: достигнута максимальная глубина.
+    if depth >= max_depth:
+        return TreeNode(
+            value=majority_class,
+            samples=len(y),
+            class_counts=dict(class_counts)
+        )
+
+    # Условие 3: недостаточно объектов для дальнейшего разбиения.
+    if len(y) < 2 * min_samples_leaf:
+        return TreeNode(
+            value=majority_class,
+            samples=len(y),
+            class_counts=dict(class_counts)
+        )
+
+    best = find_best_split(
+        X, y,
+        categorical_features,
+        numerical_features,
+        depth,
+        verbose
+    )
+
+    if best is None or best['gain_ratio'] <= 0:
+        return TreeNode(
+            value=majority_class,
+            samples=len(y),
+            class_counts=dict(class_counts)
+        )
+
+    feature = best['feature']
+    feature_type = best['type']
+
+    node = TreeNode(
+        feature=feature,
+        feature_type=feature_type,
+        threshold=best['threshold'],
+        samples=len(y),
+        class_counts=dict(class_counts)
+    )
+
+    if feature_type == 'categorical':
+        # Категориальный признак после использования удаляется,
+        # поскольку его повторное использование не имеет смысла.
+        new_categorical = [
+            col for col in categorical_features if col != feature
+        ]
+
+        for value in best['values']:
+            mask = X[feature] == value
+
+            X_subset = X.loc[mask].drop(columns=[feature])
+            y_subset = y.loc[mask]
+
+            if len(y_subset) == 0:
+                continue
+
+            if len(y_subset) < min_samples_leaf:
+                node.children[value] = TreeNode(
+                    value=Counter(y).most_common(1)[0][0],
+                    samples=len(y_subset),
+                    class_counts=dict(Counter(y_subset))
+                )
+            else:
+                node.children[value] = build_tree(
+                    X_subset,
+                    y_subset,
+                    new_categorical,
+                    numerical_features,
+                    depth + 1,
+                    max_depth,
+                    min_samples_leaf,
+                    verbose
+                )
+
+    else:
+        threshold = best['threshold']
+
+        left_mask = X[feature] <= threshold
+        right_mask = X[feature] > threshold
+
+        X_left = X.loc[left_mask]
+        y_left = y.loc[left_mask]
+
+        X_right = X.loc[right_mask]
+        y_right = y.loc[right_mask]
+
+        if len(y_left) < min_samples_leaf or len(y_right) < min_samples_leaf:
+            return TreeNode(
+                value=majority_class,
+                samples=len(y),
+                class_counts=dict(class_counts)
+            )
+
+        node.left = build_tree(
+            X_left, y_left,
+            categorical_features,
+            numerical_features,
+            depth + 1,
+            max_depth,
+            min_samples_leaf,
+            verbose
+        )
+
+        node.right = build_tree(
+            X_right, y_right,
+            categorical_features,
+            numerical_features,
+            depth + 1,
+            max_depth,
+            min_samples_leaf,
+            verbose
+        )
+
+    return node
+
+
+# ============================================================
+# 7. КЛАССИФИКАЦИЯ НОВОГО ОБЪЕКТА
+# ============================================================
+
+def predict_one(node, row):
+    if node.value is not None:
+        return node.value
+
+    if node.feature_type == 'categorical':
+        value = row[node.feature]
+
+        if value not in node.children:
+            # Для неизвестного значения используем наиболее частый
+            # класс обучающего множества текущего узла.
+            return Counter(node.class_counts).most_common(1)[0][0]
+
+        return predict_one(node.children[value], row)
+
+    value = row[node.feature]
+
+    if value <= node.threshold:
+        return predict_one(node.left, row)
+
+    return predict_one(node.right, row)
+
+
+def predict_tree(root, X):
+    return [predict_one(root, row) for _, row in X.iterrows()]
+
+
+# ============================================================
+# 8. ТЕКСТОВОЕ ОТОБРАЖЕНИЕ ДЕРЕВА
+# ============================================================
+
+def print_tree(node, indent=''):
+    if node.value is not None:
+        print(
+            f'{indent}Лист: класс = {node.value}; '
+            f'объектов = {node.samples}; классы = {node.class_counts}'
+        )
+        return
+
+    print(
+        f'{indent}Узел: {node.feature}; '
+        f'объектов = {node.samples}; классы = {node.class_counts}'
+    )
+
+    if node.feature_type == 'categorical':
+        for value, child in node.children.items():
+            print(f'{indent}  Значение "{value}":')
+            print_tree(child, indent + '    ')
+    else:
+        print(f'{indent}  Да: {node.feature} <= {node.threshold:.5f}')
+        print_tree(node.left, indent + '    ')
+        print(f'{indent}  Нет: {node.feature} > {node.threshold:.5f}')
+        print_tree(node.right, indent + '    ')
+
+
+# ============================================================
+# 9. ГРАФИЧЕСКАЯ ВИЗУАЛИЗАЦИЯ СОБСТВЕННОГО ДЕРЕВА
+# ============================================================
+
+def draw_our_tree(root, title='Собственная реализация C4.5',
+                  max_display_depth=None, scale=1.0):
+
+    graph = nx.DiGraph()
+    labels = {}
+    colors = {}
+    positions = {}
+    edge_labels = {}
+    counter = [0]
+
+    def add_node(node, parent=None, edge_text='', depth=0):
+        if max_display_depth is not None and depth > max_display_depth:
+            return
+
+        node_id = counter[0]
+        counter[0] += 1
+
+        graph.add_node(node_id)
+
+        if node.value is not None:
+            labels[node_id] = (
+                f'Класс: {node.value}\n'
+                f'Объектов: {node.samples}\n'
+                f'{node.class_counts}'
+            )
+            colors[node_id] = 'lightgreen'
+        elif node.feature_type == 'categorical':
+            labels[node_id] = (
+                f'{node.feature}\n'
+                f'Объектов: {node.samples}\n'
+                f'{node.class_counts}'
+            )
+            colors[node_id] = 'lightblue'
+        else:
+            labels[node_id] = (
+                f'{node.feature} <= {node.threshold:.2f}\n'
+                f'Объектов: {node.samples}\n'
+                f'{node.class_counts}'
+            )
+            colors[node_id] = 'lightblue'
+
+        if parent is not None:
+            graph.add_edge(parent, node_id)
+            edge_labels[(parent, node_id)] = edge_text
+
+        children = []
+
+        if node.value is None:
+            if node.feature_type == 'categorical':
+                for value, child in node.children.items():
+                    children.append((str(value), child))
+            else:
+                children.append((f'Да (<= {node.threshold:.2f})', node.left))
+                children.append((f'Нет (> {node.threshold:.2f})', node.right))
+
+        child_positions = []
+
+        for edge_text_child, child in children:
+            if child is not None:
+                child_id = add_node(
+                    child, node_id, edge_text_child, depth + 1
+                )
+                child_positions.append(child_id)
+
+        return node_id
+
+    add_node(root)
+
+    # Располагаем листья равномерно, внутренние узлы — над ними.
+    leaf_counter = [0]
+
+    def set_positions(node_id, depth):
+        successors = list(graph.successors(node_id))
+
+        if not successors:
+            x = leaf_counter[0]
+            leaf_counter[0] += 1
+        else:
+            child_x = [
+                set_positions(child_id, depth + 1)
+                for child_id in successors
+            ]
+            x = sum(child_x) / len(child_x)
+
+        positions[node_id] = (x, -depth)
+        return x
+
+    set_positions(0, 0)
+
+    leaf_count = max(leaf_counter[0], 1)
+    fig_width = max(12, leaf_count * 2.4) * scale
+    fig_height = max(7, (max(
+        (abs(y) for x, y in positions.values()), default=1
+    ) + 1) * 2.0) * scale
+
+    plt.figure(figsize=(fig_width, fig_height))
+
+    nx.draw(
+        graph,
+        positions,
+        labels=labels,
+        with_labels=True,
+        node_color=[colors[node] for node in graph.nodes()],
+        node_size=4200 * scale,
+        font_size=max(6, 8 * scale),
+        font_weight='bold',
+        edge_color='gray',
+        arrows=True
+    )
+
+    nx.draw_networkx_edge_labels(
+        graph,
+        positions,
+        edge_labels=edge_labels,
+        font_size=max(6, 8 * scale),
+        font_color='darkred'
+    )
+
+    plt.title(title)
+    plt.axis('off')
+    plt.tight_layout()
+    plt.show()
+
+
+# ============================================================
+# 10. ВИЗУАЛИЗАЦИЯ БИБЛИОТЕЧНОГО ДЕРЕВА
+# ============================================================
+
+def draw_library_tree(model, feature_names, class_names, title,
+                      max_display_depth=None):
+    plt.figure(figsize=(18, 9))
+
+    plot_tree(
+        model,
+        feature_names=feature_names,
+        class_names=[str(value) for value in class_names],
+        filled=True,
+        rounded=True,
+        max_depth=max_display_depth,
+        fontsize=8
+    )
+
+    plt.title(title)
+    plt.tight_layout()
+    plt.show()
+
+
+# ============================================================
+# 11. МЕТРИКИ КАЧЕСТВА И МАТРИЦА ОШИБОК
+# ============================================================
+
+def print_metrics(y_true, y_pred, class_names, title):
+    accuracy = accuracy_score(y_true, y_pred)
+    precision = precision_score(
+        y_true, y_pred, average='weighted', zero_division=0
+    )
+    recall = recall_score(
+        y_true, y_pred, average='weighted', zero_division=0
+    )
+    f1 = f1_score(
+        y_true, y_pred, average='weighted', zero_division=0
+    )
+
+    correct = sum(
+        str(true) == str(pred)
+        for true, pred in zip(y_true, y_pred)
+    )
+    incorrect = len(y_true) - correct
+
+    print(f'\n{title}')
+    print('-' * 55)
+    print(f'Правильно классифицировано: {correct}')
+    print(f'Ошибочно классифицировано: {incorrect}')
+    print(f'Accuracy:  {accuracy:.4f}')
+    print(f'Precision: {precision:.4f}')
+    print(f'Recall:    {recall:.4f}')
+    print(f'F1-score:  {f1:.4f}')
+
+    matrix = confusion_matrix(y_true, y_pred, labels=class_names)
+
+    print('\nМатрица ошибок:')
+    print(pd.DataFrame(
+        matrix,
+        index=[f'Истина: {name}' for name in class_names],
+        columns=[f'Прогноз: {name}' for name in class_names]
+    ).to_string())
+
+    return {
+        'correct': correct,
+        'incorrect': incorrect,
+        'accuracy': accuracy,
+        'precision': precision,
+        'recall': recall,
+        'f1': f1
+    }
+
+
+# ============================================================
+# 12. ЭКСПЕРИМЕНТЫ 70/30, 80/20, 90/10
+# ============================================================
+
+def run_experiments(X, y, categorical_features, numerical_features,
+                    selected_split='all'):
+    results = []
+
+    split_options = {
+        '1': 0.30,  # 70% обучение / 30% тест
+        '2': 0.20,  # 80% обучение / 20% тест
+        '3': 0.10   # 90% обучение / 10% тест
+    }
+
+    if selected_split == 'all':
+        split_values = [0.30, 0.20, 0.10]
+    else:
+        split_values = [split_options[selected_split]]
+
+    class_names = sorted(y.unique(), key=lambda value: str(value))
+
+    for test_size in split_values:
+        train_size = int((1 - test_size) * 100)
+
+        print('\n' + '=' * 70)
+        print(f'ЭКСПЕРИМЕНТ: ОБУЧЕНИЕ {train_size}% / ТЕСТ {int(test_size * 100)}%')
+        print('=' * 70)
+
+        X_train, X_test, y_train, y_test = train_test_split(
+            X,
+            y,
+            test_size=test_size,
+            random_state=42,
+            stratify=y
+        )
+
+        print(f'Обучающая выборка: {len(X_train)} объектов')
+        print(f'Тестовая выборка: {len(X_test)} объектов')
+
+        # Показываем расчет критериев для корневого разбиения.
+        print('Расчет кандидатов на корневой узел C4.5:')
+        find_best_split(
+            X_train, y_train,
+            categorical_features,
+            numerical_features,
+            depth=0,
+            verbose=True
+        )
+
+        # Собственная реализация C4.5.
+        our_tree = build_tree(
+            X_train,
+            y_train,
+            categorical_features,
+            numerical_features,
+            max_depth=10,
+            min_samples_leaf=2,
+            verbose=False
+        )
+
+        our_predictions = predict_tree(our_tree, X_test)
+
+        our_metrics = print_metrics(
+            y_test.tolist(),
+            our_predictions,
+            class_names,
+            'СОБСТВЕННАЯ РЕАЛИЗАЦИЯ C4.5'
+        )
+
+        # Подготовка данных для sklearn:
+        # категориальные значения кодируются числами.
+        X_train_encoded = X_train.copy()
+        X_test_encoded = X_test.copy()
+        encoders = {}
+
+        for column in categorical_features:
+            encoder = LabelEncoder()
+
+            X_train_encoded[column] = encoder.fit_transform(
+                X_train[column].astype(str)
+            )
+
+            known_values = set(encoder.classes_)
+
+            # Неизвестные тестовые категории кодируем отдельным значением.
+            X_test_encoded[column] = X_test[column].astype(str).apply(
+                lambda value: (
+                    int(encoder.transform([value])[0])
+                    if value in known_values else -1
+                )
+            )
+
+            encoders[column] = encoder
+
+        library_tree = DecisionTreeClassifier(
+            criterion='entropy',
+            max_depth=10,
+            min_samples_leaf=2,
+            random_state=42
+        )
+
+        library_tree.fit(X_train_encoded, y_train)
+        library_predictions = library_tree.predict(X_test_encoded)
+
+        library_metrics = print_metrics(
+            y_test.tolist(),
+            library_predictions.tolist(),
+            class_names,
+            'БИБЛИОТЕЧНАЯ РЕАЛИЗАЦИЯ (scikit-learn, entropy)'
+        )
+
+        print('\nСравнение структуры:')
+        print(f'Глубина собственного дерева: {get_tree_depth(our_tree)}')
+        print(f'Глубина библиотечного дерева: {library_tree.get_depth()}')
+        print(f'Количество листьев собственного дерева: {count_leaves(our_tree)}')
+        print(f'Количество листьев библиотечного дерева: {library_tree.get_n_leaves()}')
+
+        results.append({
+            'Разбиение': f'{train_size}/{int(test_size * 100)}',
+            'C4.5 Accuracy': our_metrics['accuracy'],
+            'C4.5 Precision': our_metrics['precision'],
+            'C4.5 Recall': our_metrics['recall'],
+            'C4.5 F1': our_metrics['f1'],
+            'sklearn Accuracy': library_metrics['accuracy'],
+            'sklearn Precision': library_metrics['precision'],
+            'sklearn Recall': library_metrics['recall'],
+            'sklearn F1': library_metrics['f1']
+        })
+
+        # Показываем оба дерева для выбранного разбиения.
+        print('\nСТРУКТУРА СОБСТВЕННОГО ДЕРЕВА C4.5:')
+        print_tree(our_tree)
+
+        split_label = f'{train_size}_{int(test_size * 100)}'
+
+        draw_our_tree(
+            our_tree,
+            title=f'Собственная реализация C4.5 ({train_size}/{int(test_size * 100)})',
+            max_display_depth=None,
+            scale=1.0
+        )
+
+        draw_library_tree(
+            library_tree,
+            X_train_encoded.columns,
+            library_tree.classes_,
+            f'Библиотечное дерево scikit-learn ({train_size}/{int(test_size * 100)})'
+        )
+
+    results_df = pd.DataFrame(results)
+
+    print('\n' + '=' * 100)
+    print('СВОДНОЕ СРАВНЕНИЕ РЕЗУЛЬТАТОВ')
+    print('=' * 100)
+    print(results_df.round(4).to_string(index=False))
+
+    results_df.to_csv(
+        'results_c45.csv',
+        index=False,
+        encoding='utf-8-sig'
+    )
+    print('\nТаблица результатов сохранена в results_c45.csv.')
+
+
+def get_tree_depth(node):
+    if node.value is not None:
+        return 0
+
+    if node.feature_type == 'categorical':
+        child_depths = [
+            get_tree_depth(child) for child in node.children.values()
+        ]
+        return 1 + max(child_depths, default=0)
+
+    return 1 + max(
+        get_tree_depth(node.left),
+        get_tree_depth(node.right)
+    )
+
+
+def count_leaves(node):
+    if node.value is not None:
+        return 1
+
+    if node.feature_type == 'categorical':
+        return sum(count_leaves(child) for child in node.children.values())
+
+    return count_leaves(node.left) + count_leaves(node.right)
+
+
+# ============================================================
+# 13. ПОДРОБНЫЙ РАСЧЕТ УЧЕБНОГО ПРИМЕРА
+# ============================================================
+
+def show_training_example():
+    X, y, df, categorical_features, numerical_features, target = (
+        get_training_dataset()
+    )
+
+    print('\nУЧЕБНЫЙ ДАТАСЕТ ИЗ 14 ОБЪЕКТОВ')
+    print(df.to_string(index=False))
+
+    print('\nЭнтропия исходного множества:')
+    print(f'H(C) = {calc_entropy(y):.5f}')
+
+    print('\nРасчет Information Gain и Gain Ratio:')
+
+    for feature in categorical_features:
+        values = sorted(X[feature].unique())
+        subsets = [y[X[feature] == value] for value in values]
+        gr, ig, si = calc_gain_ratio(y, subsets)
+
+        print(
+            f'{feature}: Information Gain = {ig:.5f}; '
+            f'Split Information = {si:.5f}; Gain Ratio = {gr:.5f}'
+        )
+
+    for feature in numerical_features:
+        unique_values = sorted(X[feature].unique())
+        print(f'\nЧисловой признак {feature}')
+        print(f'Уникальные значения: {unique_values}')
+        print(f'Количество возможных порогов: {len(unique_values) - 1}')
+
+        for i in range(len(unique_values) - 1):
+            threshold = (unique_values[i] + unique_values[i + 1]) / 2
+
+            left = y[X[feature] <= threshold]
+            right = y[X[feature] > threshold]
+
+            gr, ig, si = calc_gain_ratio(y, [left, right])
+
+            print(
+                f'Порог {threshold:.2f}: '
+                f'IG={ig:.5f}; SplitInfo={si:.5f}; GainRatio={gr:.5f}'
+            )
+
+    print('\nПостроение учебного дерева C4.5:')
+    root = build_tree(
+        X, y,
+        categorical_features,
+        numerical_features,
+        max_depth=10,
+        min_samples_leaf=1,
+        verbose=True
+    )
+
+    print('\nИтоговое учебное дерево:')
+    print_tree(root)
+
+    draw_our_tree(
+        root,
+        title='Учебный пример: дерево решений C4.5',
+        max_display_depth=None,
+        scale=1.0
+    )
+
+
+# ============================================================
+# 14. ГЛАВНОЕ МЕНЮ
+# ============================================================
+
+def main():
+    while True:
+        print('\n' + '=' * 65)
+        print('ЛАБОРАТОРНАЯ РАБОТА № 3 — ДЕРЕВЬЯ РЕШЕНИЙ C4.5')
+        print('=' * 65)
+        print('1. Учебный датасет из 14 объектов')
+        print('2. Собственный датасет stars.csv')
+        print('0. Выход')
+        print('=' * 65)
+
+        choice = input('Выберите вариант: ').strip()
+
+        if choice == '0':
+            print('Завершение программы.')
+            break
+
+        elif choice == '1':
+            show_training_example()
+
+        elif choice == '2':
+            try:
+                X, y, df, categorical_features, numerical_features, target = (
+                    get_stars_dataset()
+                )
+
+                print('\nВЫБЕРИТЕ СООТНОШЕНИЕ ОБУЧАЮЩЕЙ И ТЕСТОВОЙ ВЫБОРОК')
+                print('1. 70% обучающих / 30% тестовых')
+                print('2. 80% обучающих / 20% тестовых')
+                print('3. 90% обучающих / 10% тестовых')
+                print('4. Выполнить все три эксперимента')
+
+                split_choice = input('Выберите вариант: ').strip()
+
+                if split_choice == '4':
+                    selected_split = 'all'
+                elif split_choice in ('1', '2', '3'):
+                    selected_split = split_choice
+                else:
+                    print('Неверный вариант разбиения.')
+                    continue
+
+                run_experiments(
+                    X,
+                    y,
+                    categorical_features,
+                    numerical_features,
+                    selected_split
+                )
+
+            except Exception as error:
+                print(f'\nОшибка: {error}')
+
+        else:
+            print('Неверный ввод. Попробуйте снова.')
+
+
+if __name__ == '__main__':
+    main()
