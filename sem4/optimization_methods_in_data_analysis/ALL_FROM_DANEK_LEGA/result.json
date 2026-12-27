@@ -1,0 +1,385 @@
+{
+ "type": "saved_messages",
+ "id": 1277447609,
+ "messages": [
+  {
+   "id": 747624,
+   "type": "message",
+   "date": "2026-12-27T18:58:34",
+   "date_unixtime": "1798387114",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "file": "files/lab_4.py",
+   "file_name": "lab_4.py",
+   "file_size": 24772,
+   "mime_type": "text/x-python",
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 747625,
+   "type": "message",
+   "date": "2026-12-27T18:58:34",
+   "date_unixtime": "1798387114",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "file": "files/lab_5.py",
+   "file_name": "lab_5.py",
+   "file_size": 25243,
+   "mime_type": "text/x-python",
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 747626,
+   "type": "message",
+   "date": "2026-12-27T18:58:34",
+   "date_unixtime": "1798387114",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "file": "files/lab1_interpolation.py",
+   "file_name": "lab1_interpolation.py",
+   "file_size": 21055,
+   "mime_type": "text/x-python",
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 747627,
+   "type": "message",
+   "date": "2026-12-27T18:58:34",
+   "date_unixtime": "1798387114",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "file": "files/lab2_bisection_svenn copy.py",
+   "file_name": "lab2_bisection_svenn copy.py",
+   "file_size": 16758,
+   "mime_type": "text/x-python",
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 747628,
+   "type": "message",
+   "date": "2026-12-27T18:58:34",
+   "date_unixtime": "1798387114",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "file": "files/lab2_bisection_svenn.py",
+   "file_name": "lab2_bisection_svenn.py",
+   "file_size": 17475,
+   "mime_type": "text/x-python",
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 747629,
+   "type": "message",
+   "date": "2026-12-27T18:58:34",
+   "date_unixtime": "1798387114",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "file": "files/lab3_hooke_jeeves.py",
+   "file_name": "lab3_hooke_jeeves.py",
+   "file_size": 23715,
+   "mime_type": "text/x-python",
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 747630,
+   "type": "message",
+   "date": "2026-12-27T18:58:34",
+   "date_unixtime": "1798387114",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "file": "files/lab4_fletcher_reeves.py",
+   "file_name": "lab4_fletcher_reeves.py",
+   "file_size": 23199,
+   "mime_type": "text/x-python",
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 747631,
+   "type": "message",
+   "date": "2026-12-27T18:58:34",
+   "date_unixtime": "1798387114",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "file": "files/lab5_newton_raphson.py",
+   "file_name": "lab5_newton_raphson.py",
+   "file_size": 25188,
+   "mime_type": "text/x-python",
+   "text": "Вова привет, это лабы по МО АИ\n(на сдаче 4 и 5 лаб я ее немного наебал, я сделал две проги: одна идеально считает, вторая сделана идеально по книжечке. поэтому с ними могу помочь только так)\nотчеты ща скину (их я после сдачи не редактировал, какие должны быть изменения скину с ними\n)",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Вова привет, это лабы по МО АИ\n(на сдаче 4 и 5 лаб я ее немного наебал, я сделал две проги: одна идеально считает, вторая сделана идеально по книжечке. поэтому с ними могу помочь только так)\nотчеты ща скину (их я после сдачи не редактировал, какие должны быть изменения скину с ними\n)"
+    }
+   ]
+  },
+  {
+   "id": 747632,
+   "type": "message",
+   "date": "2026-12-27T18:58:34",
+   "date_unixtime": "1798387114",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "file": "files/Сибиряков Д.В. отчет 1 МО АИ.docx",
+   "file_name": "Сибиряков Д.В. отчет 1 МО АИ.docx",
+   "file_size": 1082001,
+   "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 747633,
+   "type": "message",
+   "date": "2026-12-27T18:58:34",
+   "date_unixtime": "1798387114",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "file": "files/Сибиряков Д.В. отчет 2 МО АИ.docx",
+   "file_name": "Сибиряков Д.В. отчет 2 МО АИ.docx",
+   "file_size": 1339184,
+   "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 747634,
+   "type": "message",
+   "date": "2026-12-27T18:58:34",
+   "date_unixtime": "1798387114",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "file": "files/Сибиряков Д.В. отчет 3 МО АИ.docx",
+   "file_name": "Сибиряков Д.В. отчет 3 МО АИ.docx",
+   "file_size": 1599066,
+   "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 747635,
+   "type": "message",
+   "date": "2026-12-27T18:58:34",
+   "date_unixtime": "1798387114",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "file": "files/Сибиряков Д.В. отчет 4 МО АИ.docx",
+   "file_name": "Сибиряков Д.В. отчет 4 МО АИ.docx",
+   "file_size": 1566873,
+   "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 747636,
+   "type": "message",
+   "date": "2026-12-27T18:58:34",
+   "date_unixtime": "1798387114",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "file": "files/Сибиряков Д.В. отчет 5 МО АИ.docx",
+   "file_name": "Сибиряков Д.В. отчет 5 МО АИ.docx",
+   "file_size": 1654422,
+   "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+   "text": "правила по отчетам:\n1. все формулы, функции нужно писать в редакторе формул, иначе переделываешь\n2. в третьей главе названия функций должны быть написаны курсивом\n3. для тестирования берешь следующее:\n3.1. две одномерные функции (она обязательно просит \"(x-5)**2\" и функцию своего варианта)\n3.2. три двумерные функции (берешь функцию своего варианта, и как я понял две какие-нибудь рандомные с того же списка)\n3.3. одну трехмерную функцию (она в том же списке что и двумерные, по моему под номерами 15 и 16) график для нее рисоваться не должен",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "правила по отчетам:\n1. все формулы, функции нужно писать в редакторе формул, иначе переделываешь\n2. в третьей главе названия функций должны быть написаны курсивом\n3. для тестирования берешь следующее:\n3.1. две одномерные функции (она обязательно просит \"(x-5)**2\" и функцию своего варианта)\n3.2. три двумерные функции (берешь функцию своего варианта, и как я понял две какие-нибудь рандомные с того же списка)\n3.3. одну трехмерную функцию (она в том же списке что и двумерные, по моему под номерами 15 и 16) график для нее рисоваться не должен"
+    }
+   ]
+  },
+  {
+   "id": 747637,
+   "type": "message",
+   "date": "2026-12-27T18:59:02",
+   "date_unixtime": "1798387142",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "photo": "photos/photo_1@27-12-2026_18-59-02.jpg",
+   "photo_file_size": 144474,
+   "width": 576,
+   "height": 1280,
+   "text": "Тут выбираешь какой метод будешь реализовывать",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Тут выбираешь какой метод будешь реализовывать"
+    }
+   ]
+  },
+  {
+   "id": 747638,
+   "type": "message",
+   "date": "2026-12-27T18:59:02",
+   "date_unixtime": "1798387142",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "text": "0-й порядок - третья лаба\n1-й порядок - четвёртая лаба\n2-порядок - пятая лаба",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "0-й порядок - третья лаба\n1-й порядок - четвёртая лаба\n2-порядок - пятая лаба"
+    }
+   ]
+  },
+  {
+   "id": 747639,
+   "type": "message",
+   "date": "2026-12-27T18:59:02",
+   "date_unixtime": "1798387142",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "reply_to_message_id": 747637,
+   "text": "Минимизация - вторая лаба",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Минимизация - вторая лаба"
+    }
+   ]
+  },
+  {
+   "id": 747640,
+   "type": "message",
+   "date": "2026-12-27T18:59:02",
+   "date_unixtime": "1798387142",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "text": "Значения щас будут",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Значения щас будут"
+    }
+   ]
+  },
+  {
+   "id": 747641,
+   "type": "message",
+   "date": "2026-12-27T18:59:02",
+   "date_unixtime": "1798387142",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Марк",
+   "forwarded_from_id": "user5101578066",
+   "saved_from": "Даниил",
+   "photo": "photos/photo_2@27-12-2026_18-59-02.jpg",
+   "photo_file_size": 490308,
+   "width": 1920,
+   "height": 2560,
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 747642,
+   "type": "message",
+   "date": "2026-12-27T18:59:02",
+   "date_unixtime": "1798387142",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "катюша",
+   "saved_from": "Даниил",
+   "photo": "photos/photo_3@27-12-2026_18-59-02.jpg",
+   "photo_file_size": 187691,
+   "width": 964,
+   "height": 1280,
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 747643,
+   "type": "message",
+   "date": "2026-12-27T18:59:02",
+   "date_unixtime": "1798387142",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "reply_to_message_id": 747642,
+   "text": "Это по моему вторая лаба",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Это по моему вторая лаба"
+    }
+   ]
+  },
+  {
+   "id": 747644,
+   "type": "message",
+   "date": "2026-12-27T18:59:02",
+   "date_unixtime": "1798387142",
+   "from": "Владимир",
+   "from_id": "user1277447609",
+   "forwarded_from": "Даниил",
+   "forwarded_from_id": "user1079002693",
+   "saved_from": "Даниил",
+   "reply_to_message_id": 747641,
+   "text": "А это 3-5",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "А это 3-5"
+    }
+   ]
+  }
+ ]
+}
